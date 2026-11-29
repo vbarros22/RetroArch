@@ -11,52 +11,65 @@
 
 Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
-### New in 0.3 / Novidades da 0.3
-- **Close Content** no longer freezes the menu until a button is pressed.
-  *"Fechar conteúdo" não trava mais o menu até apertar um botão.*
-- **Ozone menu**: selection boxes are drawn again (only one corner showed, at the top left).
-  *Menu Ozone: as caixas de seleção voltaram (só aparecia um canto, no alto à esquerda).*
-- **CHD scanning**: PlayStation, Mega-CD and PC Engine CD games in `.chd` now reach the playlists.
-  *Jogos em `.chd` de PS1, Mega-CD e PC Engine CD agora entram nas playlists.*
-- **Genesis Plus GX**: exiting through HOME after a Mega-CD game no longer hangs the console.
-  *Sair pelo HOME depois de um jogo de Mega-CD não trava mais o console.*
-- **FinalBurn Neo** is back as two smaller cores, **Neo-Geo** (also Neo Geo CD) and **CPS-1/CPS-2**: the full core is too big for the Wii U.
-  *O FinalBurn Neo voltou em dois núcleos menores, Neo-Geo (com Neo Geo CD) e CPS-1/CPS-2.*
-- Big-endian fixes: **PC Engine** sprites were mirrored; **Neo Geo CD** music was distorted.
-  *Sprites do PC Engine saíam espelhados; a música do Neo Geo CD saía estourada.*
-- The menu selection bar no longer drifts after games with a rotated screen (WonderSwan, vertical arcade).
-  *A faixa de seleção do menu não sai mais do lugar depois de jogos com tela girada.*
+### New in 0.4 / Novidades da 0.4
+- **PlayStation is much faster.** The frame is shown straight from the PS1's video memory, with no conversion or copy, and the core draws with the unai renderer. Bloody Roar 2 runs at 60 fps; in fast-forward the core is 17–25% faster than the earlier Aroma core (Ploggy's measurements).
+  *PlayStation muito mais rápido: a imagem sai direto da memória de vídeo do PS1, sem conversão nem cópia, e o núcleo desenha com o renderizador unai.*
+- **Crash Team Racing no longer freezes the console.** The CD read-ahead thread froze it on loading screens; it is now off on the Wii U.
+  *O CTR não trava mais o console: a leitura antecipada do CD travava nas telas de carregamento e agora fica desligada no Wii U.*
+- **PlayStation audio no longer crackles**: the AX audio buffer holds 128 ms.
+  *O áudio do PlayStation não estala mais.*
+- The "content loaded" notification shows the **right core name**.
+  *A notificação ao abrir um jogo mostra o nome certo do núcleo.*
+- PlayStation games in `.chd` are read from the SD card.
+  *Jogos de PS1 em `.chd` são lidos direto do cartão.*
+- **71 cores**, up from 24: Ploggy's list, with more consoles, computers (C64, Amstrad CPC, ZX Spectrum, MSX, PC-88, X1, Thomson…) and ports (Quake, Quake II, Cannonball, Flashback…).
+  *71 núcleos, contra 24: mais consoles, computadores e ports.*
+- Exiting through HOME saves the configuration, and a core that is missing from the card is no longer launched.
+  *Sair pelo HOME salva a configuração, e um núcleo que falta no cartão não é mais aberto.*
 
-### Cores included / Núcleos incluídos (24)
-| System | Core | Tested on hardware |
+### PlayStation tips / Dicas para PlayStation
+- Use `.chd` images.
+- Keep the **Dynamic Recompiler** on and **Frameskip** off.
+- **Fast Lighting** is on by default: it keeps heavy games at 60 fps, but can tint lit polygons (a green tint was reported on characters). Turn it off per game if colours look wrong.
+  *O Fast Lighting vem ligado: mantém os jogos pesados a 60 fps, mas pode tingir polígonos iluminados. Desligue por jogo se as cores parecerem erradas.*
+- **Threaded Rendering** and **CD read-ahead** are always off on the Wii U: both hang the console.
+
+### Cores included / Núcleos incluídos (71)
+| System | Cores | Tested on hardware |
 |---|---|---|
-| NES / Famicom Disk System | FCEUmm, Nestopia | ✅ (FDS: use Nestopia) |
-| SNES | Snes9x | ✅ |
-| PlayStation | PCSX ReARMed (Lightrec) | ✅ most games 50–60 fps |
-| Mega Drive / Master System / 32X / Mega-CD | Genesis Plus GX, PicoDrive | ✅ |
-| Game Boy / Color | Gambatte, Gearboy | ✅ |
-| Game Boy Advance | VBA Next, mGBA | ✅ |
-| PC Engine / CD | Beetle PCE Fast | ✅ |
-| WonderSwan / Color | Beetle Cygne | ✅ |
-| Neo Geo Pocket / Color | Beetle NeoPop | ✅ |
-| Virtual Boy | Beetle VB | ✅ |
-| MSX / MSX2 / ColecoVision | blueMSX | ✅ |
-| Atari 2600 / Lynx | Stella 2014, Handy | ✅ (Lynx needs `lynxboot.img`) |
-| Arcade | FB Alpha 2012, MAME 2003-Plus | ✅ |
-| Neo Geo / Neo Geo CD | FinalBurn Neo (Neo-Geo) | ✅ |
-| CPS-1 / CPS-2 | FinalBurn Neo (CPS-1/CPS-2) | ✅ |
-| DOOM / Cave Story | PrBoom, NXEngine | ✅ |
+| PlayStation | PCSX ReARMed (Lightrec) | ✅ CTR, Tekken 3, Bloody Roar 2, RE1, Castlevania SOTN, NFS3, NASCAR Rumble |
+| NES / Famicom Disk System | FCEUmm, Nestopia, QuickNES | ✅ FCEUmm, Nestopia (FDS: use Nestopia) |
+| SNES | Snes9x, Snes9x 2005 Plus, ChimeraSNES | ✅ Snes9x |
+| Mega Drive / Master System / 32X / Mega-CD / Game Gear | Genesis Plus GX, Genesis Plus GX Wide, PicoDrive, Gearsystem | ✅ (GPGX Wide: widescreen hacks cause glitches) |
+| Game Boy / Color / Advance | Gambatte, Gearboy, mGBA, VBA Next, gpSP | ✅ Gambatte, Gearboy, mGBA, VBA Next |
+| PC Engine / CD / SuperGrafx | Beetle PCE Fast, Beetle SuperGrafx | ✅ PCE Fast |
+| WonderSwan / Neo Geo Pocket / Virtual Boy | Beetle Cygne, Beetle NeoPop, Beetle VB | ✅ |
+| Lynx | Handy, Beetle Lynx | ✅ Handy (needs `lynxboot.img`) |
+| Atari 2600 / 5200 / 7800 / 8-bit | Stella 2014, a5200, ProSystem, Atari800 | ✅ Stella 2014 |
+| ColecoVision / Odyssey² / Pokémon Mini | Gearcoleco, O2EM, PokeMini | ✅ |
+| MSX / MSX2 | blueMSX, fMSX | ✅ blueMSX |
+| Neo Geo / Neo Geo CD | FinalBurn Neo (Neo-Geo), NeoCD, FB Alpha 2012 Neo Geo | ✅ FBNeo, NeoCD (recommended for Neo Geo CD) |
+| Arcade | FB Alpha 2012 (+ CPS-1, CPS-2), FinalBurn Neo (CPS-1/CPS-2), MAME 2000, MAME 2003-Plus, MAME 2003 Midway | ✅ FBA 2012, MAME 2003-Plus, MAME 2003 Midway |
+| Computers | VICE (C64, C128, Plus/4, VIC-20, PET), Frodo, Caprice32, CrocoDS, Fuse, 81, BK, QUASI88, X Millennium, Theodore | not yet |
+| Ports and games | PrBoom, NXEngine, TyrQuake, vitaQuake 2, Cannonball, REminiscence, xrick, Mr.Boom, Gong, Game & Watch, Retro8, LowRes NX | ✅ PrBoom, NXEngine |
+| Other | Game Music Emu, PocketCDG, Mu (Palm OS) | not yet |
+
+Cores marked "not yet" build and are in the package but have not been checked on a console: reports are welcome.
+*Os núcleos "not yet" estão no pacote, mas ainda não foram testados no console.*
 
 ### Known issues / Problemas conhecidos
 - **Thumbnails do not download**: libretro's thumbnail server has been serving an empty index since 20 Nov 2026, for every platform. They will come back when the server does.
   *As capas não baixam: o servidor da libretro está vazio desde 20/11/2026, para todas as plataformas.*
-- **PlayStation "Threaded Rendering"** is off by default: it speeds some games up (Tekken 3, CTR) but hangs others (Need for Speed III). Enable it per game in Core Options if you want to try.
+- PlayStation: shaders turn off the zero-copy path and cost speed. The NFS3 loading screen can flash.
 - Sound can stutter when a PlayStation game drops below 60 fps.
 - Hacks and translations are not added by the automatic scan (they are not in the database): use **Manual Scan**.
   *Hacks e traduções não entram pela busca automática: use a Busca manual.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.
 - Do **not** use the online Core Updater: official cores are not built for this version.
 - External drives: FAT32 only.
+
+### Thanks / Agradecimentos
+Thanks to **Ploggy** for the earlier Wii U port, the testing and the ideas behind this release (AX audio, xBGR1555 and the list of cores), and to **pcercuei** for lightrec.
 
 ### Report a problem / Relatar problema
 Open an issue with the game, the core and, if possible, a UDP log (`escutar-log.ps1` in the zip; see the guide).

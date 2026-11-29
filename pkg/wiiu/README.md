@@ -217,6 +217,11 @@ log em arquivo.
 
 | Sistema | Núcleo | Jogo | Resultado |
 |---|---|---|---|
+| PlayStation | PCSX ReARMed | Crash Team Racing | Perfeito (travava o console nas telas de carregamento com a leitura antecipada do CD, agora desligada no Wii U) |
+| PlayStation | PCSX ReARMed | Tekken 3, Castlevania: Symphony of the Night, NASCAR Rumble | Perfeito |
+| PlayStation | PCSX ReARMed | Bloody Roar 2 | 60 fps com o Fast Lighting ligado (padrão) e o frameskip desligado |
+| PlayStation | PCSX ReARMed | Resident Evil (Director's Cut) | Perfeito, abertura em vídeo incluída |
+| PlayStation | PCSX ReARMed | Need for Speed III | Funciona; a tela de carregamento pode piscar |
 | WonderSwan | Beetle Cygne | Mega Man & Bass, Digimon Tamers | Perfeito (a faixa de seleção do menu saía do lugar depois de jogos com tela girada; corrigido no `gx2_gfx.c`) |
 | Neo Geo Pocket | Beetle NeoPop | Fatal Fury First Contact, Metal Slug 1st Mission | Perfeito |
 | GBA | VBA Next | Pokémon Emerald | Perfeito |
@@ -263,15 +268,18 @@ log em arquivo.
   áudio em thread.
 - **Não use "Atualizar Núcleos"** no menu online. Ele baixa os núcleos do
   build oficial, que são para o Tiramisu, não para esta build.
-- **PlayStation: "Threaded Rendering" vem desligado.** Com o desenho em
-  outra thread o desempenho melhora (Tekken 3: de ~43 para ~55 fps), mas
-  alguns jogos travam o console. O Need for Speed 3 trava no menu, mesmo com
-  o recompilador desligado; o CTR roda bem. Por isso, no Wii U, o padrão e o
-  modo `auto` ficam desligados. Para testar por jogo: Menu rápido → Opções do
-  núcleo → Threaded Rendering → `enabled`.
+- **PlayStation: "Threaded Rendering" e "CD read-ahead" ficam sempre
+  desligados no Wii U**, qualquer que seja a opção. O desenho em outra thread
+  trava o menu, e a leitura antecipada do CD (uma thread que lê o CHD à
+  frente do jogo) travava o console inteiro no CTR, nas telas de
+  carregamento. Com as leituras na thread da emulação, o CTR rodou 20 minutos
+  sem travar.
 - **PlayStation: dicas de desempenho.** Deixe o recompilador ligado
-  (`pcsx_rearmed_drc = "enabled"`, padrão). Desligar o *dithering* e o vsync
-  ajuda nos jogos mais pesados.
+  (`pcsx_rearmed_drc = "enabled"`, padrão) e o frameskip desligado (o modo
+  automático derrubava o Bloody Roar 2 para 7–16 quadros por segundo). O
+  **Fast Lighting** vem ligado: mantém os jogos pesados a 60 fps, mas pode
+  tingir polígonos iluminados; desligue por jogo se as cores parecerem
+  erradas. Um shader desliga a imagem sem cópia e pesa.
 - **Áudio do PlayStation.** O som só engasga quando o emulador não consegue
   manter 60 fps (o gargalo é o processador). O que ajuda, já como padrão
   nesta build:
