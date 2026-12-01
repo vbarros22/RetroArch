@@ -866,7 +866,24 @@ static int zlib_stream_decompress_data_to_file_iterate(
 #endif
          if (     zip_context->out_off != zip_context->usize
                || zip_context->crc     != zip_context->expect_crc)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         {
+            printf("TEMP zip end: zlib=%d stream=%d out=%u usize=%u "
+                  "boff=%u csize=%u crc=%08x want=%08x win=%u\n",
+#ifdef ARCHIVE_HAVE_ZLIB
+                  1,
+#else
+                  0,
+#endif
+                  (int)zip_context->streaming,
+                  (unsigned)zip_context->out_off,
+                  (unsigned)zip_context->usize,
+                  (unsigned)zip_context->boffset,
+                  (unsigned)zip_context->csize,
+                  (unsigned)zip_context->crc,
+                  (unsigned)zip_context->expect_crc,
+                  (unsigned)zip_context->win_len);
+            return -1;
+         }
 
          /* A streamed member is already in the sink, whole */
          if (zip_context->streaming)
