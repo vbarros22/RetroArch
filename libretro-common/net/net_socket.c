@@ -42,6 +42,33 @@
 #define NET_IO_LEN(n) (n)
 #endif
 
+#ifdef WIIU
+#include <stdint.h>
+#include <malloc.h>
+/* A receive buffer that does not start and end on a cache line comes
+ * back from the socket library with stale lines in it. */
+#define NET_RECV_ALIGN 64
+#define NET_RECV_MAX   (64 * 1024)
+static ssize_t net_recv(int fd, void *data, size_t len)
+{
+   void   *bounce;
+   ssize_t ret;
+   if (!(((uintptr_t)data | len) & (NET_RECV_ALIGN - 1)))
+      return recv(fd, data, len, 0);
+   if (len > NET_RECV_MAX)
+      len = NET_RECV_MAX;
+   if (!(bounce = memalign(NET_RECV_ALIGN,
+               (len + NET_RECV_ALIGN - 1) & ~(size_t)(NET_RECV_ALIGN - 1))))
+      return -1;
+   if ((ret = recv(fd, bounce, len, 0)) > 0)
+      memcpy(data, bounce, (size_t)ret);
+   free(bounce);
+   return ret;
+}
+#else
+#define net_recv(fd, data, len) recv(fd, (char*)(data), NET_IO_LEN(len), 0)
+#endif
+
 int socket_init(void **address, uint16_t port, const char *server,
       enum socket_type type, int family)
 {
@@ -104,7 +131,7 @@ int socket_next(void **address)
 ssize_t socket_receive_all_nonblocking(int fd, bool *err,
       void *data_, size_t len)
 {
-   ssize_t ret = recv(fd, (char*)data_, NET_IO_LEN(len), 0);
+   ssize_t ret = net_recv(fd, data_, len);
    if (ret > 0)
       return ret;
    if (ret < 0 && isagain((int)ret))
@@ -119,7 +146,7 @@ bool socket_receive_all_blocking(int fd, void *data_, size_t len)
 
    while (len)
    {
-      ssize_t ret = recv(fd, (char*)data, NET_IO_LEN(len), 0);
+      ssize_t ret = net_recv(fd, data, len);
 
       if (!ret)
          return false;
@@ -152,7 +179,7 @@ bool socket_receive_all_blocking_with_timeout(int fd,
 
    while (len)
    {
-      ssize_t ret = recv(fd, (char*)data, NET_IO_LEN(len), 0);
+      ssize_t ret = net_recv(fd, data, len);
 
       if (!ret)
          return false;
