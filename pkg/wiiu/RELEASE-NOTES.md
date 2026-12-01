@@ -98,7 +98,7 @@ Cores marked "not yet" build and are in the package but have not been checked on
 *PS1 mais rápido nos jogos 480i, pacote de shaders, FinalBurn Neo completo e otimizações de arcade, Amiga (PUAE), o soluço de áudio ao abrir um núcleo e o envio das correções ao PCSX ReARMed e ao libretro.*
 
 ### Thanks / Agradecimentos
-Thanks to **Ploggy** for the earlier Wii U port, the testing and the ideas behind this release (AX audio, xBGR1555 and the list of cores), and to **pcercuei** for lightrec.
+Thanks to **Quarky** for the Wii U port of RetroArch, to **Ploggy** for the later builds, the testing and the ideas behind this release (AX audio, xBGR1555 and the list of cores), and to **pcercuei** for lightrec.
 
 ### Report a problem / Relatar problema
 Open an issue with the game, the core and, if possible, a UDP log (`escutar-log.ps1` in the zip; see the guide).
