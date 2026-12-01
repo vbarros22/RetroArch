@@ -79,9 +79,23 @@ Cores marked "not yet" build and are in the package but have not been checked on
 - Bloody Roar 2 can still show a thin black line for a moment on some logos (Hudson).
 - Hacks and translations are not added by the automatic scan (they are not in the database): use **Manual Scan**.
   *Hacks e traduções não entram pela busca automática: use a Busca manual.*
+- **Arcade: FinalBurn Neo and MAME 2003-Plus are slow** in heavier games; Slipstream and Demon Front do not run. The arcade cores are straight ports, with no Wii U optimisations yet.
+  *Arcade: FinalBurn Neo e MAME 2003-Plus ficam lentos nos jogos mais pesados; Slipstream e Demon Front não rodam.*
+- The full FinalBurn Neo core is not in the package yet, only its Neo Geo and CPS-1/CPS-2 builds.
+  *O FinalBurn Neo completo ainda não está no pacote, só as versões Neo Geo e CPS-1/CPS-2.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.
 - Do **not** use the online Core Updater: official cores are not built for this version.
 - External drives: FAT32 only.
+
+### Next steps / Próximos passos
+- PlayStation: a faster software renderer for the Wii U CPU, so heavy 480i games (Bloody Roar 2) hold 60 fps.
+- Shaders: a precompiled shader pack, and zero-copy video with shaders on.
+- Arcade: the full FinalBurn Neo core, and Wii U optimisations for FinalBurn Neo and MAME 2003-Plus.
+- Amiga: the PUAE core.
+- Audio: the hiccup when a core starts.
+- Upstream: send the Wii U fixes to PCSX ReARMed and the Aroma port to libretro.
+
+*PS1 mais rápido nos jogos 480i, pacote de shaders, FinalBurn Neo completo e otimizações de arcade, Amiga (PUAE), o soluço de áudio ao abrir um núcleo e o envio das correções ao PCSX ReARMed e ao libretro.*
 
 ### Thanks / Agradecimentos
 Thanks to **Ploggy** for the earlier Wii U port, the testing and the ideas behind this release (AX audio, xBGR1555 and the list of cores), and to **pcercuei** for lightrec.
