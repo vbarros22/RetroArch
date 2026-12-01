@@ -11,6 +11,16 @@
 
 Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
+### New in 0.5 / Novidades da 0.5
+- **PlayStation: lit 3D models have the right colours.** The green tint in Bloody Roar 2 and the red one in Tobal 2 and Resident Evil came from the PS1 geometry engine reading its light colour matrix in the wrong byte order on the Wii U.
+  *PlayStation: os modelos 3D iluminados têm as cores certas. A tinta verde no Bloody Roar 2 e a vermelha no Tobal 2 e no Resident Evil vinham da leitura da matriz de cor da luz na ordem de bytes errada.*
+- **Online Updater: Overlays and Databases download and extract.** Network data arrived with 32-byte pieces out of date (a Wii U cache issue); every download now arrives intact.
+  *Atualizador online: Overlays e Databases baixam e extraem. Os dados da rede chegavam com pedaços de 32 bytes desatualizados; agora todo download chega íntegro.*
+- **PlayStation: switching to the old unai renderer no longer crashes.** It does not work on the Wii U, so it stays off.
+  *PlayStation: trocar para o renderizador antigo do unai não trava mais; ele não funciona no Wii U e fica desligado.*
+- **PlayStation: no more thin lines at the edges of the picture** with bilinear filtering on.
+  *PlayStation: sem as linhas finas nas bordas da imagem com o filtro bilinear ligado.*
+
 ### New in 0.4 / Novidades da 0.4
 - **PlayStation is much faster.** The frame is shown straight from the PS1's video memory, with no conversion or copy, and the core draws with the unai renderer. Bloody Roar 2 runs at 60 fps; in fast-forward the core is 17–25% faster than the earlier Aroma core (Ploggy's measurements).
   *PlayStation muito mais rápido: a imagem sai direto da memória de vídeo do PS1, sem conversão nem cópia, e o núcleo desenha com o renderizador unai.*
@@ -29,9 +39,11 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
 ### PlayStation tips / Dicas para PlayStation
 - Use `.chd` images.
-- Keep the **Dynamic Recompiler** on and **Frameskip** off.
-- **Fast Lighting** is on by default: it keeps heavy games at 60 fps, but can tint lit polygons (a green tint was reported on characters). Turn it off per game if colours look wrong.
-  *O Fast Lighting vem ligado: mantém os jogos pesados a 60 fps, mas pode tingir polígonos iluminados. Desligue por jogo se as cores parecerem erradas.*
+- Keep the **Dynamic Recompiler** on.
+- **Fast Lighting** is on by default and keeps heavy games at 60 fps. Keep **Lighting Effects** on: turning it off saves little and breaks the picture in some games (Crash).
+  *O Fast Lighting vem ligado e mantém os jogos pesados a 60 fps. Deixe o Lighting Effects ligado: desligá-lo ganha pouco e estraga a imagem em alguns jogos (Crash).*
+- Leave **Skip every 2nd line** and **Frameskip** off: on the Wii U they show striped lines or cap the game at 30 fps.
+  *Deixe "Skip every 2nd line" e o Frameskip desligados: mostram listras ou prendem o jogo a 30 fps.*
 - **Threaded Rendering** and **CD read-ahead** are always off on the Wii U: both hang the console.
 
 ### Cores included / Núcleos incluídos (71)
@@ -61,7 +73,10 @@ Cores marked "not yet" build and are in the package but have not been checked on
 - **Thumbnails do not download**: libretro's thumbnail server has been serving an empty index since 20 Nov 2026, for every platform. They will come back when the server does.
   *As capas não baixam: o servidor da libretro está vazio desde 20/11/2026, para todas as plataformas.*
 - PlayStation: shaders turn off the zero-copy path and cost speed. The NFS3 loading screen can flash.
-- Sound can stutter when a PlayStation game drops below 60 fps.
+- Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
+- Sound can hiccup for a moment when a core starts (seen in mGBA and Tactics Ogre).
+- Savestate thumbnails can show odd colours (this also happens on PC).
+- Bloody Roar 2 can still show a thin black line for a moment on some logos (Hudson).
 - Hacks and translations are not added by the automatic scan (they are not in the database): use **Manual Scan**.
   *Hacks e traduções não entram pela busca automática: use a Busca manual.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.

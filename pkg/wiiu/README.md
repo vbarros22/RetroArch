@@ -270,16 +270,17 @@ log em arquivo.
   build oficial, que são para o Tiramisu, não para esta build.
 - **PlayStation: "Threaded Rendering" e "CD read-ahead" ficam sempre
   desligados no Wii U**, qualquer que seja a opção. O desenho em outra thread
-  trava o menu, e a leitura antecipada do CD (uma thread que lê o CHD à
+  travou o console no núcleo 2 e no núcleo 0 (CTR), e a leitura antecipada do CD (uma thread que lê o CHD à
   frente do jogo) travava o console inteiro no CTR, nas telas de
   carregamento. Com as leituras na thread da emulação, o CTR rodou 20 minutos
   sem travar.
 - **PlayStation: dicas de desempenho.** Deixe o recompilador ligado
   (`pcsx_rearmed_drc = "enabled"`, padrão) e o frameskip desligado (o modo
   automático derrubava o Bloody Roar 2 para 7–16 quadros por segundo). O
-  **Fast Lighting** vem ligado: mantém os jogos pesados a 60 fps, mas pode
-  tingir polígonos iluminados; desligue por jogo se as cores parecerem
-  erradas. Um shader desliga a imagem sem cópia e pesa.
+  **Fast Lighting** vem ligado e mantém os jogos pesados a 60 fps. Desligar o
+  **Lighting Effects** ganha pouco (~1 ms por quadro no Bloody Roar 2) e
+  deixa alguns jogos, como o Crash, com a imagem errada. Um shader desliga a
+  imagem sem cópia e pesa.
 - **Áudio do PlayStation.** O som só engasga quando o emulador não consegue
   manter 60 fps (o gargalo é o processador). O que ajuda, já como padrão
   nesta build:
