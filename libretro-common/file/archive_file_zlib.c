@@ -21,7 +21,6 @@
  */
 
 #include <retro_posix_source.h>
-#include <stdio.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -194,7 +193,7 @@ static int64_t zip_read_at(RFILE *f, void *buf, int64_t len, int64_t off)
    if (got >= 0)
       return got;
    if (filestream_seek(f, off, RETRO_VFS_SEEK_POSITION_START) < 0)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
    return filestream_read(f, buf, len);
 }
 
@@ -273,7 +272,7 @@ static bool zip_context_reserve_tmpbuf(zip_context_t *zip_context,
    free(zip_context->tmpbuf);
    zip_context->tmpbuf_len = 0;
    if (!(zip_context->tmpbuf = (uint8_t*)malloc(len)))
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
    zip_context->tmpbuf_len = len;
    return true;
 }
@@ -297,7 +296,7 @@ static bool zip_bzip2_fill(struct file_archive_transfer *state,
                (int64_t)n,
                (int64_t)(zip_context->fdoffset + zip_context->boffset))
             != (int64_t)n)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       zip_context->boffset += n;
    }
    return true;
@@ -391,7 +390,7 @@ static bool zip_decode_whole(unsigned cmode, void **bz, uint8_t *dst,
       if (     csize < 4 + RLZMA_PROPS_SIZE
             || src[2] != RLZMA_PROPS_SIZE || src[3] != 0
             || !(dec = (rlzma_dec_t*)malloc(sizeof(*dec))))
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       ok = rlzma_dec_init(dec, src + 4) == RLZMA_OK
          && rlzma_dec_decode(dec, dst, usize, src + 4 + RLZMA_PROPS_SIZE,
                csize - 4 - RLZMA_PROPS_SIZE) == RLZMA_OK;
@@ -407,7 +406,7 @@ static bool zip_decode_whole(unsigned cmode, void **bz, uint8_t *dst,
    if (cmode == ZIP_MODE_BZIP2)
    {
       if (!*bz && !(*bz = rbzip2_new()))
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       ok = rbzip2_decode((rbzip2_t*)*bz, dst, usize, src, csize, &result)
          == RBZIP2_OK;
    }
@@ -438,7 +437,7 @@ static bool zlib_stream_decompress_data_to_file_init(
 
    if (local > (uint64_t)state->archive_size - 30
          || state->archive_size < 30)
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 
 #ifdef VFS_HAVE_FILE_MAPPING
    mapped = (state->archive_mmap_data != NULL);
@@ -458,7 +457,7 @@ static bool zlib_stream_decompress_data_to_file_init(
    {
       if (zip_read_at(state->archive_file, local_header_buf, 4,
                (int64_t)local + 26) != 4)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       local_header = local_header_buf;
    }
 
@@ -487,7 +486,7 @@ static bool zlib_stream_decompress_data_to_file_init(
          ||   csize > (uint64_t)(state->archive_size - offsetData)
          || (      cmode == ZIP_MODE_STORED
                &&   size  > (uint64_t)(state->archive_size - offsetData)))
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 
    zip_context->fdoffset              = offsetData;
    zip_context->usize                 = size;
@@ -504,12 +503,12 @@ static bool zlib_stream_decompress_data_to_file_init(
    zip_context->streaming = state->pending_sink
          && (size > ZIP_STREAM_WINDOW || cmode == ZIP_MODE_STORED);
    if (!zip_context->streaming && size > (uint64_t)((size_t)-1))
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 #ifdef ARCHIVE_HAVE_ZLIB
    /* zlib's avail_out holds 32 bits */
    if (     !zip_context->streaming && cmode == ZIP_MODE_DEFLATED
          && size > 0xFFFFFFFFu)
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 #endif
    zip_context->win_len   = zip_context->streaming
          ? (size < ZIP_STREAM_WINDOW ? (size_t)size : ZIP_STREAM_WINDOW)
@@ -533,19 +532,19 @@ static bool zlib_stream_decompress_data_to_file_init(
          if (     csize < sizeof(hdr)
                || zip_read_at(state->archive_file, hdr, sizeof(hdr),
                   offsetData) != (int64_t)sizeof(hdr))
-            return (printf("TEMP zip false %d\n", __LINE__), false);
+            return false;
       }
       if (     csize < sizeof(hdr)
             || hdr[2] != RLZMA_PROPS_SIZE || hdr[3] != 0
             || (d = hdr[4]) >= 9 * 5 * 5)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       lc   = d % 9;
       lp   = (d / 9) % 5;
       dict = read_le(hdr + 5, 4);
       if (dict < 4096)
          dict = 4096;
       if (lc + lp > RLZMA_STREAM_LCLP_MAX)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       zip_context->win_len = (uint64_t)dict < size ? (size_t)dict
          : (size_t)size;
       zip_context->boffset = sizeof(hdr);
@@ -561,7 +560,7 @@ static bool zlib_stream_decompress_data_to_file_init(
                   _READ_CHUNK_SIZE)))
       {
          zip_context_reset_member(zip_context);
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       }
       rlzma_stream_reset((rlzma_stream_t*)zip_context->lz);
       return true;
@@ -572,7 +571,7 @@ static bool zlib_stream_decompress_data_to_file_init(
     * the inflate output binding below dereference it. */
    if (!(zip_context->decompressed_data = (uint8_t*)malloc(
                zip_context->win_len ? zip_context->win_len : 1)))
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 
    if (cmode == ZIP_MODE_DEFLATE64 && zip_context->streaming)
    {
@@ -583,7 +582,7 @@ static bool zlib_stream_decompress_data_to_file_init(
                   _READ_CHUNK_SIZE + RINFLATE64_LOOKAHEAD)))
       {
          zip_context_reset_member(zip_context);
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       }
    }
    else if (cmode == ZIP_MODE_DEFLATED)
@@ -593,7 +592,7 @@ static bool zlib_stream_decompress_data_to_file_init(
                _READ_CHUNK_SIZE))
       {
          zip_context_reset_member(zip_context);
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       }
 
 #ifdef ARCHIVE_HAVE_ZLIB
@@ -603,20 +602,20 @@ static bool zlib_stream_decompress_data_to_file_init(
                      sizeof(z_stream))))
          {
             zip_context_reset_member(zip_context);
-            return (printf("TEMP zip false %d\n", __LINE__), false);
+            return false;
          }
          if (inflateInit2(zip_context->zstream, -MAX_WBITS) != Z_OK)
          {
             free(zip_context->zstream);
             zip_context->zstream = NULL;
             zip_context_reset_member(zip_context);
-            return (printf("TEMP zip false %d\n", __LINE__), false);
+            return false;
          }
       }
       else if (inflateReset(zip_context->zstream) != Z_OK)
       {
          zip_context_reset_member(zip_context);
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       }
 
       zip_context->zstream->next_in   = NULL;
@@ -632,7 +631,7 @@ static bool zlib_stream_decompress_data_to_file_init(
          if (!(zip_context->zstream = rinflate_new(-15)))
          {
             zip_context_reset_member(zip_context);
-            return (printf("TEMP zip false %d\n", __LINE__), false);
+            return false;
          }
       }
       else
@@ -656,7 +655,7 @@ static bool zip_context_flush_window(zip_context_t *zip_context)
 #endif
    if (filled && filestream_write(zip_context->state->pending_sink,
             zip_context->decompressed_data, filled) != (int64_t)filled)
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 #ifdef ARCHIVE_HAVE_ZLIB
    zip_context->zstream->next_out  = zip_context->decompressed_data;
    zip_context->zstream->avail_out = (uInt)zip_context->win_len;
@@ -694,15 +693,15 @@ static int zlib_stream_decompress_data_to_file_iterate(
                (int64_t)(zip_context->fdoffset + zip_context->out_off),
                (int64_t)n, zip_context->decompressed_data, &src)
             != (int64_t)n)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       zip_context->crc      = encoding_crc32(zip_context->crc, src, n);
       if (filestream_write(state->pending_sink, src, n) != (int64_t)n)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       zip_context->out_off += n;
       if (zip_context->out_off < zip_context->usize)
          return 0;
       if (zip_context->crc != zip_context->expect_crc)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       handle->data = NULL;
       return 1;
    }
@@ -722,12 +721,12 @@ static int zlib_stream_decompress_data_to_file_iterate(
                   zip_context->decompressed_data,
                   (int64_t)zip_context->usize, zip_context->fdoffset)
                != (int64_t)zip_context->usize)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
 
       if (encoding_crc32(0, zip_context->decompressed_data,
                (size_t)zip_context->usize) != zip_context->expect_crc)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
 
       handle->data = zip_context->decompressed_data;
       return 1;
@@ -760,7 +759,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
           * in file_archive_walk's tight iterate loop (seen with short
           * or stalled VFS backends such as SMB). */
          if (rd <= 0)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
 
       zip_context->boffset           += rd;
@@ -780,7 +779,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
          if (     zip_context->streaming
                && zip_context->zstream->avail_out == 0
                && !zip_context_flush_window(zip_context))
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
 
          out  = zip_context->zstream->next_out;
          zret = inflate(zip_context->zstream, 0);
@@ -790,14 +789,14 @@ static int zlib_stream_decompress_data_to_file_iterate(
          /* No more than the member's size reaches the sink, whatever
           * the stream holds */
          if (zip_context->out_off > zip_context->usize)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
 
          /* With the whole member as output, one call takes all the
           * input */
          if (!zip_context->streaming)
          {
             if (zret < 0)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             break;
          }
 
@@ -805,7 +804,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
          if (zret == Z_BUF_ERROR && zip_context->zstream->avail_in == 0)
             break;
          if (zret < 0)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          if (zret == Z_STREAM_END)
             break;
          if (     zip_context->zstream->avail_in  == 0
@@ -835,11 +834,11 @@ static int zlib_stream_decompress_data_to_file_iterate(
          if (     zip_context->streaming
                && zip_context->win_pos == zip_context->win_len
                && !zip_context_flush_window(zip_context))
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
 
          st = rinflate_process(zip_context->zstream, &got_in, &got_out);
          if (st == RDEFLATE_PROCESS_ERROR)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          zip_context->crc      = encoding_crc32(zip_context->crc,
                zip_context->decompressed_data + zip_context->win_pos,
                got_out);
@@ -848,7 +847,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
          /* No more than the member's size reaches the sink, whatever
           * the stream holds */
          if (zip_context->out_off > zip_context->usize)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          /* END: stream finished.  NEXT with no further progress means this
           * input chunk is drained; fetch the next one on the outer loop. */
          if (st == RDEFLATE_PROCESS_END)
@@ -866,30 +865,13 @@ static int zlib_stream_decompress_data_to_file_iterate(
 #endif
          if (     zip_context->out_off != zip_context->usize
                || zip_context->crc     != zip_context->expect_crc)
-         {
-            printf("TEMP zip end: zlib=%d stream=%d out=%u usize=%u "
-                  "boff=%u csize=%u crc=%08x want=%08x win=%u\n",
-#ifdef ARCHIVE_HAVE_ZLIB
-                  1,
-#else
-                  0,
-#endif
-                  (int)zip_context->streaming,
-                  (unsigned)zip_context->out_off,
-                  (unsigned)zip_context->usize,
-                  (unsigned)zip_context->boffset,
-                  (unsigned)zip_context->csize,
-                  (unsigned)zip_context->crc,
-                  (unsigned)zip_context->expect_crc,
-                  (unsigned)zip_context->win_len);
             return -1;
-         }
 
          /* A streamed member is already in the sink, whole */
          if (zip_context->streaming)
          {
             if (!zip_context_flush_window(zip_context))
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             handle->data = NULL;
             return 1;
          }
@@ -928,7 +910,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
                      zip_context->tmpbuf + zip_context->in_have, (int64_t)k,
                      (int64_t)(zip_context->fdoffset + zip_context->boffset))
                   != (int64_t)k)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             zip_context->boffset += k;
             zip_context->in_have += k;
          }
@@ -939,7 +921,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
       st = rinflate64_process(zip_context->z64, in, in_len, final, &used,
             zip_context->decompressed_data, zip_context->win_len, &got);
       if (st == RDEFLATE_PROCESS_ERROR)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       zip_context->crc      = encoding_crc32(zip_context->crc,
             zip_context->decompressed_data, got);
       zip_context->out_off += got;
@@ -947,7 +929,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
             || (got && filestream_write(state->pending_sink,
                   zip_context->decompressed_data, (int64_t)got)
                != (int64_t)got))
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
 #ifdef VFS_HAVE_FILE_MAPPING
       if (state->archive_mmap_data)
          zip_context->boffset += used;
@@ -962,13 +944,13 @@ static int zlib_stream_decompress_data_to_file_iterate(
       {
          if (     zip_context->out_off != zip_context->usize
                || zip_context->crc     != zip_context->expect_crc)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          handle->data = NULL;
          return 1;
       }
       /* nothing taken, nothing made, and nothing more to come */
       if (!got && !used && final)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       return 0;
    }
 #ifdef ZIP_HAVE_LZMA
@@ -1000,7 +982,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
                      zip_context->tmpbuf + zip_context->in_have, (int64_t)k,
                      (int64_t)(zip_context->fdoffset + zip_context->boffset))
                   != (int64_t)k)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             zip_context->boffset += k;
             zip_context->in_have += k;
          }
@@ -1016,7 +998,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
       used = in_len;
       if (rlzma_stream_decode(lz, lz->dic_pos + limit, in, &used, final,
                &status) != RLZMA_OK)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       made = lz->dic_pos - zip_context->win_pos;
       zip_context->crc      = encoding_crc32(zip_context->crc,
             zip_context->decompressed_data + zip_context->win_pos, made);
@@ -1024,7 +1006,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
       if (made && filestream_write(state->pending_sink,
                zip_context->decompressed_data + zip_context->win_pos,
                (int64_t)made) != (int64_t)made)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       /* the dictionary wraps where it ends */
       zip_context->win_pos = lz->dic_pos;
       if (lz->dic_pos == zip_context->win_len)
@@ -1045,13 +1027,13 @@ static int zlib_stream_decompress_data_to_file_iterate(
       if (zip_context->out_off == zip_context->usize)
       {
          if (zip_context->crc != zip_context->expect_crc)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          handle->data = NULL;
          return 1;
       }
       /* nothing taken, nothing made, and nothing more to come */
       if (!made && !used && final)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       return 0;
    }
 #endif
@@ -1078,7 +1060,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
             zip_context->begun = true;
          }
          if (!zip_context->zs)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       if (!zip_context->begun)
          e = rzstd_blocks_step((rzstd_blocks_t*)zip_context->zs, &blk, &len);
@@ -1104,7 +1086,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
          zip_context->boffset += want;
       }
       if (e == RZSTD_PROCESS_ERROR)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       if (len)
       {
          zip_context->crc      = encoding_crc32(zip_context->crc, blk, len);
@@ -1112,13 +1094,13 @@ static int zlib_stream_decompress_data_to_file_iterate(
          if (     zip_context->out_off > zip_context->usize
                || filestream_write(state->pending_sink, blk, (int64_t)len)
                != (int64_t)len)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       if (e == RZSTD_PROCESS_NEXT)
          return 0;
       if (     zip_context->out_off != zip_context->usize
             || zip_context->crc     != zip_context->expect_crc)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       rzstd_blocks_free((rzstd_blocks_t*)zip_context->zs);
       zip_context->zs    = NULL;
       zip_context->begun = false;
@@ -1152,22 +1134,22 @@ static int zlib_stream_decompress_data_to_file_iterate(
          zip_context->boffset = 0;
          if (     !zip_context->bz
                && !(zip_context->bz = rbzip2_new()))
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          if (!src)
          {
             if (zip_context->csize < cap)
                cap = zip_context->csize ? (size_t)zip_context->csize : 1;
             if (!zip_context_reserve_tmpbuf(zip_context, cap))
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             if (!zip_bzip2_fill(state, zip_context, 0, cap))
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             src = zip_context->tmpbuf;
          }
          if (rbzip2_begin_ring((rbzip2_t*)zip_context->bz, src,
                   src == zip_context->tmpbuf
                   ? (size_t)zip_context->boffset
                   : (size_t)zip_context->csize, NULL, 0) != RBZIP2_OK)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          zip_context->begun = true;
       }
       bz = (rbzip2_t*)zip_context->bz;
@@ -1182,7 +1164,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
          size_t   from = (size_t)(t % cap);
          size_t   have;
          if (!zip_bzip2_fill(state, zip_context, t, cap))
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          have = (size_t)(zip_context->boffset - t);
          if (have > cap - from)
             rbzip2_input(bz, zip_context->tmpbuf + from, cap - from,
@@ -1198,13 +1180,13 @@ static int zlib_stream_decompress_data_to_file_iterate(
          if (     zip_context->out_off > zip_context->usize
                || filestream_write(state->pending_sink, blk, (int64_t)len)
                != (int64_t)len)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          return 0;
       }
       if (     e != RBZIP2_OK
             || zip_context->out_off != zip_context->usize
             || zip_context->crc     != zip_context->expect_crc)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       /* A whole-member buffer is not kept past its member. */
       if (zip_context->tmpbuf_len > _READ_CHUNK_SIZE)
       {
@@ -1225,7 +1207,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
             || !zip_decode_whole(zip_context->cmode, &zip_context->bz,
                zip_context->decompressed_data, (size_t)zip_context->usize,
                src, (size_t)zip_context->csize, zip_context->expect_crc))
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
 
       /* A whole-member buffer is not kept past its member. */
       if (zip_context->tmpbuf_len > _READ_CHUNK_SIZE)
@@ -1240,7 +1222,7 @@ static int zlib_stream_decompress_data_to_file_iterate(
    }
 
    /* No idea what kind of compression this is */
-   return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+   return -1;
 }
 
 static bool zip_file_decompressed_handle(
@@ -1255,14 +1237,14 @@ static bool zip_file_decompressed_handle(
 
    if (!transfer->backend->stream_decompress_data_to_file_init(
             transfer->context, handle, cdata, cmode, csize, size))
-      return (printf("TEMP zip false %d\n", __LINE__), false);
+      return false;
 
    do
    {
       ret = transfer->backend->stream_decompress_data_to_file_iterate(
             transfer->context, handle);
       if (ret < 0)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
    }while (ret == 0);
 
    return true;
@@ -1366,7 +1348,7 @@ static int64_t zip_file_read(
    {
       free(decomp.needle);
       free(decomp.opt_file);
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
    }
 
    state.type                = ARCHIVE_TRANSFER_INIT;
@@ -1391,7 +1373,7 @@ static int64_t zip_file_read(
       free(decomp.needle);
 
    if (!decomp.found || decomp.failed)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    return (int64_t)decomp.size;
 }
@@ -1427,7 +1409,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
 
    /* Minimal ZIP file size is 22 bytes */
    if (read_block < 22)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* Find the end of central directory record by scanning
     * the file from the end towards the beginning.
@@ -1448,7 +1430,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
             }
          }
          if (footer == map)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       eocd_at = (int64_t)(footer - map);
    }
@@ -1459,7 +1441,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
          if (--footer < footer_buf)
          {
             if (read_pos <= 0)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1); /* reached beginning of file */
+               return -1; /* reached beginning of file */
 
             /* Read 21 bytes of overlaps except on the first block. */
             if (read_pos == state->archive_size)
@@ -1469,7 +1451,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
 
             if (zip_read_at(state->archive_file, footer_buf, read_block,
                      read_pos) != read_block)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
 
             footer = footer_buf + read_block - 22;
          }
@@ -1505,46 +1487,46 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
       int64_t at = eocd_at;
       uint64_t rec_off;
       if (at < 20)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       if (map)
          loc = map + (size_t)(at - 20);
       else
       {
          if (zip_read_at(state->archive_file, loc_buf, 20, at - 20) != 20)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       if (read_le(loc, 4) != ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIGNATURE)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       rec_off = read_le64(loc + 8);
       if (rec_off > (uint64_t)(at - 20) || (uint64_t)(at - 20) - rec_off < 56)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       if (map)
          rec = map + (size_t)rec_off;
       else
       {
          if (zip_read_at(state->archive_file, rec_buf, 56, (int64_t)rec_off)
                != 56)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       if (read_le(rec, 4) != ZIP64_END_OF_CENTRAL_DIR_SIGNATURE)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       entries = read_le64(rec + 32);
       if (     read_le64(rec + 40) > (uint64_t)state->archive_size
             || read_le64(rec + 48) > (uint64_t)state->archive_size)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       directory_size   = (int64_t)read_le64(rec + 40);
       directory_offset = (int64_t)read_le64(rec + 48);
    }
 
    if (directory_size > state->archive_size
          || directory_offset > state->archive_size)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* Combined sanity check: the directory must fit entirely within
     * the archive.  Without this, offset + size could wrap or point
     * past EOF, producing a large bogus allocation and a short read. */
    if ((int64_t)directory_offset + (int64_t)directory_size > state->archive_size)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* Reject sizes that would overflow the allocation on 32-bit hosts.
     * size_t is 32-bit on 3DS / Vita / PSP / Wii / Wii U, where a
@@ -1553,7 +1535,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
     * to a tiny value, after which directory_end runs off the end of
     * the allocation. */
    if ((size_t)directory_size > SIZE_MAX - sizeof(zip_context_t))
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* This is a ZIP file, allocate one block of memory for both the
     * context and the entire directory, then read the directory; a
@@ -1562,7 +1544,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
    zip_context = (zip_context_t*)malloc(sizeof(zip_context_t)
          + (map ? 0 : (size_t)directory_size));
    if (!zip_context)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
    zip_context->state             = state;
    zip_context->directory         = map ? map + (size_t)directory_offset
                                         : (uint8_t*)(zip_context + 1);
@@ -1598,7 +1580,7 @@ static int zip_parse_file_init(file_archive_transfer_t *state,
                directory_size, directory_offset) != directory_size)
       {
          free(zip_context);
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       }
    }
 
@@ -1655,11 +1637,11 @@ static bool zip64_extra(const uint8_t *extra, uint32_t len,
    {
       uint32_t id = read_le(extra, 2), sz = read_le(extra + 2, 2);
       if (sz > len - 4)
-         return (printf("TEMP zip false %d\n", __LINE__), false);
+         return false;
       if (id == ZIP64_EXTRA_ID)
       {
          if (sz < 8 * n)
-            return (printf("TEMP zip false %d\n", __LINE__), false);
+            return false;
          for (i = 0; i < n; i++)
             *want[i] = read_le64(extra + 4 + 8 * i);
          return true;
@@ -1667,7 +1649,7 @@ static bool zip64_extra(const uint8_t *extra, uint32_t len,
       extra += 4 + sz;
       len   -= 4 + sz;
    }
-   return (printf("TEMP zip false %d\n", __LINE__), false);
+   return false;
 }
 
 static int zip_parse_file_iterate_step_internal(
@@ -1690,7 +1672,7 @@ again:
     * is at +42..+45).  Reject a truncated trailing entry before any
     * out-of-bounds read. */
    if ((size_t)(zip_context->directory_end - entry) < 46)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    signature = read_le(zip_context->directory_entry + 0, 4);
 
@@ -1708,14 +1690,14 @@ again:
    commentlength  = read_le(zip_context->directory_entry + 32, 2); /* file comment length */
 
    if (namelength >= PATH_MAX_LENGTH)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* Variable-length fields (name, extra, comment) follow the 46-byte
     * fixed header.  Reject if the declared sizes would run past the
     * end of the directory block. */
    if ((size_t)(zip_context->directory_end - entry)
          < (size_t)46 + namelength + extralength + commentlength)
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* Drop AppleDouble sidecars before the name is even copied out.
     * Doing it here rather than in the listing callback covers every
@@ -1741,7 +1723,7 @@ again:
 
    if (!zip64_extra(zip_context->directory_entry + 46 + namelength,
             extralength, size, csize, &offset))
-      return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+      return -1;
 
    /* the offset is kept whole for the member's init; the pointer
     * carries it where it fits */
@@ -1848,7 +1830,7 @@ static int file_archive_entry_source_capture(
       (void)cdata;
       if (state->archive_size < 30
             || local > (uint64_t)state->archive_size - 30)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
 #ifdef VFS_HAVE_FILE_MAPPING
       if (state->archive_mmap_data)
          local_header = state->archive_mmap_data + (size_t)local + 26;
@@ -1857,7 +1839,7 @@ static int file_archive_entry_source_capture(
       {
          if (zip_read_at(state->archive_file, local_header_buf, 4,
                   (int64_t)local + 26) != 4)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
          local_header = local_header_buf;
       }
       nl          = read_le(local_header,     2);
@@ -1867,7 +1849,7 @@ static int file_archive_entry_source_capture(
             || csize > (uint64_t)(state->archive_size - s->fdoffset)
             || (     cmode == ZIP_MODE_STORED
                   && size > (uint64_t)(state->archive_size - s->fdoffset)))
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
    }
    s->csize = csize;
    s->usize = size;
@@ -1983,7 +1965,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
       {
          if (zip_read_at(s->state.archive_file, dst, n,
                   (int64_t)(s->fdoffset + s->out_off)) != n)
-            return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+            return -1;
       }
       s->out_off += (uint64_t)n;
       return n;
@@ -1996,12 +1978,12 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
    {
       const uint8_t *src;
       if (s->out_off)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       if (     !(src = zip_member_whole(&s->state, s->fdoffset, s->csize,
                   &s->tmpbuf, &s->tmpbuf_len))
             || !zip_decode_whole(s->cmode, &s->bz, dst, (size_t)s->usize,
                   src, (size_t)s->csize, s->crc))
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       s->out_off = s->usize;
       return (int64_t)s->usize;
    }
@@ -2042,7 +2024,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
                      (int64_t)(s->fdoffset + s->in_off), (int64_t)chunk,
                      s->tmpbuf, &iptr);
                if (rd <= 0)
-                  return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+                  return -1;
                z->next_in  = (Bytef*)iptr;
                z->avail_in = (uInt)rd;
                chunk       = (uint64_t)rd;
@@ -2054,7 +2036,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
             if (zr == Z_STREAM_END)
                break;
             if (zr < 0)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
          }
       }
       {
@@ -2078,7 +2060,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
          s->out_expect = dst;
       }
       else if (dst != s->out_expect)
-         return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+         return -1;
       while (produced < n)
       {
          uint64_t chunk = s->csize - s->in_off;
@@ -2103,7 +2085,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
                   (int64_t)(s->fdoffset + s->in_off), (int64_t)chunk,
                   s->tmpbuf, &iptr);
             if (rd <= 0)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             chunk = (uint64_t)rd;
          }
          rinflate_set_in(s->z, iptr, (size_t)chunk);
@@ -2114,7 +2096,7 @@ int64_t file_archive_entry_source_read(file_archive_entry_source_t *s,
             int st = rinflate_process(s->z, &got_in, &got_out);
             produced += (int64_t)got_out;
             if (st == RDEFLATE_PROCESS_ERROR)
-               return (printf("TEMP zip -1 %d\n", __LINE__), -1);
+               return -1;
             if (st == RDEFLATE_PROCESS_END)
             {
                s->in_off = s->csize;   /* drained */
