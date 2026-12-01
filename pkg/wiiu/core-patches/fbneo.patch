@@ -1,0 +1,35 @@
+diff --git a/src/burner/libretro/Makefile.common b/src/burner/libretro/Makefile.common
+index 51171b7..704407e 100644
+--- a/src/burner/libretro/Makefile.common
++++ b/src/burner/libretro/Makefile.common
+@@ -90,30 +90,19 @@ endif
+ FBNEO_BURN_DRIVERS_DIRS := $(ATARI_DIR) \
+ 	$(CAPCOM_DIR) \
+ 	$(CAVE_DIR) \
+-	$(CHANNELF_DIR) \
+-	$(COLECO_DIR) \
+ 	$(CPS3_DIR) \
+ 	$(DATAEAST_DIR) \
+ 	$(GALAXIAN_DIR) \
+-	$(GBA_DIR) \
+ 	$(IREM_DIR) \
+ 	$(KONAMI_DIR) \
+-	$(MD_DIR) \
+ 	$(MIDWAY_DIR) \
+-	$(MSX_DIR) \
+ 	$(NEOGEO_DIR) \
+-	$(NES_DIR) \
+-	$(PCE_DIR) \
+ 	$(PGM_DIR) \
+ 	$(PGM2_DIR) \
+ 	$(PRE90S_DIR) \
+ 	$(PSIKYO_DIR) \
+ 	$(PST90S_DIR) \
+ 	$(SEGA_DIR) \
+-	$(SG1000_DIR) \
+-	$(SMS_DIR) \
+-	$(SNES_DIR) \
+-	$(SPECTRUM_DIR) \
+ 	$(TAITO_DIR) \
+ 	$(TOAPLAN_DIR) \
+ 	$(FBNEO_BURN_DRIVERS_DIR)

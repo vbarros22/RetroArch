@@ -73,6 +73,8 @@ jobs:
           # Pinned to the libretro build of 17/11/2026, before "BurnArtwork" (its
           # plutosvg dependency needs sys/mman.h, absent on the Wii U).
           - { name: fbneo_neogeo,     repo: libretro/FBNeo,                      branch: master,     dir: src/burner/libretro, ref: e0ecdb11af563f31e698e590d69a85f087f528b3, args: 'SUBSET=neogeo REGEN_HEADERS=1' }
+          # fbneo: the arcade drivers only (core-patches/fbneo.patch drops the consoles)
+          - { name: fbneo,            repo: libretro/FBNeo,                      branch: master,     dir: src/burner/libretro, ref: e0ecdb11af563f31e698e590d69a85f087f528b3, args: 'REGEN_HEADERS=1' }
           - { name: fbneo_cps12,      repo: libretro/FBNeo,                      branch: master,     dir: src/burner/libretro, ref: e0ecdb11af563f31e698e590d69a85f087f528b3, args: 'SUBSET=cps12 REGEN_HEADERS=1' }
           - { name: fbalpha2012,      repo: libretro/fbalpha2012,                branch: master,     dir: svn-current/trunk }
           - { name: mame2003_plus,    repo: libretro/mame2003-plus-libretro,     branch: master,     dir: . }
