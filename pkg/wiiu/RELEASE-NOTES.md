@@ -98,7 +98,14 @@ Cores marked "not yet" build and are in the package but have not been checked on
 *PS1 mais rápido nos jogos 480i, pacote de shaders, FinalBurn Neo completo e otimizações de arcade, Amiga (PUAE), o soluço de áudio ao abrir um núcleo e o envio das correções ao PCSX ReARMed e ao libretro.*
 
 ### Thanks / Agradecimentos
-Thanks to **Quarky** for the Wii U port of RetroArch, to **Ploggy** for the later builds, the testing and the ideas behind this release (AX audio, xBGR1555 and the list of cores), and to **pcercuei** for lightrec.
+- **Quarky**, for the Wii U port of RetroArch and the Wii U memory mapping in PCSX ReARMed that this build stands on.
+- **Ploggy**, for keeping the Wii U builds going after that, the testing on real hardware, and the ideas behind this release (AX audio, xBGR1555, the list of cores).
+- **Maschell**, for Aroma and its memory mapping module, and **devkitPro** and the **wut** contributors, for the toolchain and the Wii U libraries.
+- **notaz** and the PCSX ReARMed contributors, **pcercuei** for lightrec, and **jcorrea** for the big-endian GTE fix upstream.
+- The **libretro** team and the authors of every core in the package.
+- Everyone who tested and reported on GBAtemp, among them **september796**, **jul16ares**, **Rrhapsody** and **NestorM**.
+
+*Obrigado a todos: Quarky pelo port do RetroArch para o Wii U, Ploggy pelos builds seguintes, testes e ideias, Maschell pelo Aroma, devkitPro e wut pelas ferramentas, notaz, pcercuei e jcorrea pelo PCSX ReARMed e o lightrec, a equipe libretro e os autores dos núcleos, e quem testou e relatou no GBAtemp.*
 
 ### Report a problem / Relatar problema
 Open an issue with the game, the core and, if possible, a UDP log (`escutar-log.ps1` in the zip; see the guide).
