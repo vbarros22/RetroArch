@@ -21,6 +21,7 @@
  */
 
 #include <retro_posix_source.h>
+#include <stdio.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -290,6 +291,7 @@ int file_archive_parse_file_iterate(
          }
          else
          {
+            printf("TEMP archive init failed %s\n", file);
             state->type = ARCHIVE_TRANSFER_DEINIT_ERROR;
             goto deinit_error;
          }
@@ -313,6 +315,7 @@ int file_archive_parse_file_iterate(
 
                if (pret == -1)
                {
+                  printf("TEMP archive member step failed\n");
                   state->pending_stop    = false;
                   state->pending_counted = false;
                   state->type            = ARCHIVE_TRANSFER_DEINIT_ERROR;
@@ -360,7 +363,10 @@ int file_archive_parse_file_iterate(
                   state->type         = ARCHIVE_TRANSFER_DEINIT;
             }
             if (ret == -1)
+            {
+               printf("TEMP archive iterate step failed\n");
                state->type = ARCHIVE_TRANSFER_DEINIT_ERROR;
+            }
 
             /* early return to prevent deinit from never firing */
             return 0;
