@@ -19,6 +19,7 @@
 #include <compat/strl.h>
 #include <array/rbuf.h>
 #include <file/file_path.h>
+#include <encodings/crc32.h>
 #include <string/stdstring.h>
 #include <string/rstrtod.h>
 #include <streams/file_stream.h>
@@ -6092,6 +6093,21 @@ void cb_generic_download(retro_task_t *task,
       {
          err = "Write failed.";
          goto finish;
+      }
+      {
+         void   *tbuf = NULL;
+         int64_t tlen = 0;
+         if (filestream_read_file(output_path, &tbuf, &tlen) && tbuf)
+         {
+            printf("TEMP updater %s: mem crc %08x, file crc %08x, %lld bytes\n",
+                  output_path,
+                  (unsigned)encoding_crc32(0, (const uint8_t*)data->data,
+                     data->len),
+                  (unsigned)encoding_crc32(0, (const uint8_t*)tbuf,
+                     (size_t)tlen),
+                  (long long)tlen);
+            free(tbuf);
+         }
       }
    }
 

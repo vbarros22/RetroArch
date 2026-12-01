@@ -25,7 +25,10 @@
 #include <streams/file_stream.h>
 #include <retro_miscellaneous.h>
 
+#include <encodings/crc32.h>
 #include "task_file_transfer.h"
+
+static uint32_t temp_mem_crc; /* TEMP */
 #include "tasks_internal.h"
 
 /* How long a threaded transfer will wait on its socket before coming
@@ -231,8 +234,12 @@ static bool task_http_file_sink_spans(void *userdata,
       http->sink_failed = true;
       return false;
    }
+   if (!http->sink_written)
+      temp_mem_crc = 0;
    for (i = 0; i < count; i++)
    {
+      temp_mem_crc = encoding_crc32(temp_mem_crc,
+            (const uint8_t*)spans[i].data, spans[i].len);
       v[i].data = spans[i].data;
       v[i].len  = spans[i].len;
       total    += spans[i].len;
@@ -328,6 +335,21 @@ static void task_http_sink_close(http_handle_t *http, bool keep)
    {
       filestream_close(http->sink_file);
       http->sink_file = NULL;
+   }
+   if (keep && http->sink_path)
+   {
+      void   *buf = NULL;
+      int64_t len = 0;
+      if (filestream_read_file(http->sink_path, &buf, &len) && buf)
+      {
+         printf("TEMP http %s: mem crc %08x, file crc %08x, %lld bytes, "
+               "written %llu, resumes %u\n", http->sink_path,
+               (unsigned)temp_mem_crc,
+               (unsigned)encoding_crc32(0, (const uint8_t*)buf, (size_t)len),
+               (long long)len, (unsigned long long)http->sink_written,
+               http->resumes);
+         free(buf);
+      }
    }
    if (http->sink_path)
    {
