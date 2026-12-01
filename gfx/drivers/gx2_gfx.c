@@ -2167,10 +2167,16 @@ static void gx2_sample_lent_frame(wiiu_video_t *wiiu)
    }
    GX2Invalidate(GX2_INVALIDATE_MODE_TEXTURE, wiiu->texture.surface.image,
          wiiu->texture.surface.imageSize);
-   gx2_set_tex_coords(wiiu->v, &wiiu->texture,
-         gx2_lend_u0, gx2_lend_v0,
-         gx2_lend_u0 + gx2_lend.width, gx2_lend_v0 + gx2_lend.height,
-         wiiu->rotation);
+   {
+      /* The surface runs past the frame into other VRAM: keep linear
+       * filtering from blending those texels in at the edges. */
+      float inset = wiiu->smooth ? 0.5f : 0.0f;
+      gx2_set_tex_coords(wiiu->v, &wiiu->texture,
+            gx2_lend_u0 + inset, gx2_lend_v0 + inset,
+            gx2_lend_u0 + gx2_lend.width - inset,
+            gx2_lend_v0 + gx2_lend.height - inset,
+            wiiu->rotation);
+   }
 }
 
 static bool wiiu_init_frame_textures(wiiu_video_t *wiiu, unsigned width, unsigned height)
