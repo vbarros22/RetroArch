@@ -209,6 +209,7 @@ void gfx_ctx_wl_release_kept(void);
  * so on the desktop this was compiled to nothing: a window nobody took
  * was never taken down, and stayed behind the new one. */
 #include <retro_environment.h>
+#include "../frontend/drivers/wiiu_prof.h"
 #if defined(_WIN32) && !defined(_XBOX) && !defined(__WINRT__)
 #define VIDEO_WIN32_RELEASE_KEPT_WINDOW() win32_window_release_kept()
 #else
@@ -9746,8 +9747,24 @@ VIDEO_NOINLINE static void video_driver_frame_statistics(
    }
 }
 
+#ifdef WIIU_PROF
+static void video_driver_frame_body(const void *data, unsigned width,
+      unsigned height, size_t pitch);
+
 void video_driver_frame(const void *data, unsigned width,
       unsigned height, size_t pitch)
+{
+   retro_time_t t0 = cpu_features_get_time_usec();
+   video_driver_frame_body(data, width, height, pitch);
+   wiiu_prof_video_us += cpu_features_get_time_usec() - t0;
+}
+
+static void video_driver_frame_body(const void *data, unsigned width,
+      unsigned height, size_t pitch)
+#else
+void video_driver_frame(const void *data, unsigned width,
+      unsigned height, size_t pitch)
+#endif
 {
    char status_text[256];
    unsigned dims        = VIDEO_SCALE_PACK(width, height);

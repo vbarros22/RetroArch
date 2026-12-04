@@ -129,6 +129,7 @@ static float audio_driver_input_rate(const audio_driver_state_t *audio_st);
 #include "../runloop.h"
 #include "../midi_driver.h"
 #include "../verbosity.h"
+#include "../frontend/drivers/wiiu_prof.h"
 
 /* Largest number of int16 samples handed to audio_driver_flush() in one
  * call. The batch callback slices anything bigger into pieces of this
@@ -3049,6 +3050,9 @@ static ssize_t audio_driver_dev_write(audio_driver_state_t *audio_st,
       const audio_driver_t *audio, const void *buf, size_t bytes,
       bool wait_room)
 {
+#ifdef WIIU_PROF
+   retro_time_t prof_t0 = cpu_features_get_time_usec();
+#endif
    ssize_t w = audio->write(audio_st->context_audio_data, buf, bytes);
    if (     wait_room
          && w >= 0 && (size_t)w < bytes
@@ -3068,6 +3072,9 @@ static ssize_t audio_driver_dev_write(audio_driver_state_t *audio_st,
       if (rest > 0)
          w += rest;
    }
+#ifdef WIIU_PROF
+   wiiu_prof_audio_us += cpu_features_get_time_usec() - prof_t0;
+#endif
    return w;
 }
 
