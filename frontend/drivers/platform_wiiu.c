@@ -699,10 +699,13 @@ static void main_loop(void)
             r0     = wiiu_prof_run_t0 ? wiiu_prof_run_t0 : t_chk;
             r1     = wiiu_prof_run_t1 ? wiiu_prof_run_t1 : t_chk;
             if (prof_prev_end && t_end - prof_prev_end > 40000)
-               RARCH_LOG("[PROF] SLOW iter %u us: procui+wait %u, pre %u, run %u, post %u, taskcheck %u\n",
+               RARCH_LOG("[PROF] SLOW iter %u us: procui+wait %u, pre %u, run %u (input %u, audio %u, video %u), post %u, taskcheck %u\n",
                      (unsigned)(t_end - prof_prev_end),
                      (unsigned)(t_iter - prof_prev_end),
                      (unsigned)(r0 - t_iter), (unsigned)(r1 - r0),
+                     (unsigned)wiiu_prof_input_us,
+                     (unsigned)wiiu_prof_audio_us,
+                     (unsigned)wiiu_prof_video_us,
                      (unsigned)(t_chk - r1), (unsigned)(t_end - t_chk));
             prof_prev_end = t_end;
          }

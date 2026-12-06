@@ -358,6 +358,7 @@ static void runloop_game_ai_think_cb(void *userdata,
 #ifdef WIIU_PROF
 retro_time_t wiiu_prof_audio_us;
 retro_time_t wiiu_prof_video_us;
+retro_time_t wiiu_prof_input_us;
 retro_time_t wiiu_prof_run_t0;
 retro_time_t wiiu_prof_run_t1;
 #endif
@@ -10285,6 +10286,7 @@ int runloop_iterate(void)
          retro_time_t t1, per, run, aud, vid;
          wiiu_prof_audio_us = 0;
          wiiu_prof_video_us = 0;
+         wiiu_prof_input_us = 0;
          frame_advanced     = core_run();
          t1                 = cpu_features_get_time_usec();
          per                = prof_last ? t0 - prof_last : 0;

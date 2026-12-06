@@ -2262,6 +2262,7 @@ INPUT_NOINLINE static void input_combos_frame(
 }
 
 #include "input_pointer_frame.h"
+#include "../frontend/drivers/wiiu_prof.h"
 
 void input_driver_publish_pointers(const input_pointer_frame_t *frames,
       unsigned count, unsigned flags)
@@ -18394,7 +18395,20 @@ static void input_player_lights(const input_device_driver_t *joypad,
       joypad->set_player(u, player[u]);
 }
 
+#ifdef WIIU_PROF
+static void input_driver_poll_body(void);
+
 void input_driver_poll(void)
+{
+   retro_time_t t0 = cpu_features_get_time_usec();
+   input_driver_poll_body();
+   wiiu_prof_input_us += cpu_features_get_time_usec() - t0;
+}
+
+static void input_driver_poll_body(void)
+#else
+void input_driver_poll(void)
+#endif
 {
    size_t i, j;
    rarch_joypad_info_t joypad_info[MAX_USERS];
