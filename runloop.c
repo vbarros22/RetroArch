@@ -358,6 +358,8 @@ static void runloop_game_ai_think_cb(void *userdata,
 #ifdef WIIU_PROF
 retro_time_t wiiu_prof_audio_us;
 retro_time_t wiiu_prof_video_us;
+retro_time_t wiiu_prof_run_t0;
+retro_time_t wiiu_prof_run_t1;
 #endif
 
 #define SHADER_FILE_WATCH_DELAY_MSEC 500
@@ -10290,6 +10292,8 @@ int runloop_iterate(void)
          aud                = wiiu_prof_audio_us;
          vid                = wiiu_prof_video_us;
          prof_last          = t0;
+         wiiu_prof_run_t0   = t0;
+         wiiu_prof_run_t1   = t1;
          if (!prof_win)
             prof_win = t0;
          prof_n++;
@@ -10300,12 +10304,7 @@ int runloop_iterate(void)
          if (aud > prof_max_a) prof_max_a = aud;
          if (vid > prof_max_v) prof_max_v = vid;
          if (per > 40000)
-         {
             prof_slow++;
-            RARCH_LOG("[PROF] SLOW frame: period %u us, run %u (emu %u, audio %u, video %u), outside %u\n",
-                  (unsigned)per, (unsigned)run, (unsigned)(run - aud - vid),
-                  (unsigned)aud, (unsigned)vid, (unsigned)(per - run));
-         }
          if (t1 - prof_win >= 1000000)
          {
             RARCH_LOG("[PROF] %u frames, avg/max us: period %u/%u, emu %u, audio %u/%u, video %u/%u, run max %u, slow %u\n",

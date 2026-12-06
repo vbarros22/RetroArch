@@ -37,6 +37,7 @@
 #include "../../paths.h"
 #include "../../retroarch.h"
 #include "../../verbosity.h"
+#include "wiiu_prof.h"
 
 #ifndef IS_SALAMANDER
 #ifdef HAVE_MENU
@@ -681,10 +682,36 @@ static void main_loop(void)
          else
             task_queue_wait(NULL, NULL);
 
+#ifdef WIIU_PROF
+         {
+            /* TEMP profile: an iteration over 40 ms, split by step.
+             * pre/post are runloop_iterate() before and after
+             * core_run(); procui is the gap since the last one. */
+            static retro_time_t prof_prev_end;
+            retro_time_t t_iter, t_chk, t_end;
+            retro_time_t r0, r1;
+            wiiu_prof_run_t0 = wiiu_prof_run_t1 = 0;
+            t_iter = cpu_features_get_time_usec();
+            status = runloop_iterate();
+            t_chk  = cpu_features_get_time_usec();
+            task_queue_check();
+            t_end  = cpu_features_get_time_usec();
+            r0     = wiiu_prof_run_t0 ? wiiu_prof_run_t0 : t_chk;
+            r1     = wiiu_prof_run_t1 ? wiiu_prof_run_t1 : t_chk;
+            if (prof_prev_end && t_end - prof_prev_end > 40000)
+               RARCH_LOG("[PROF] SLOW iter %u us: procui+wait %u, pre %u, run %u, post %u, taskcheck %u\n",
+                     (unsigned)(t_end - prof_prev_end),
+                     (unsigned)(t_iter - prof_prev_end),
+                     (unsigned)(r0 - t_iter), (unsigned)(r1 - r0),
+                     (unsigned)(t_chk - r1), (unsigned)(t_end - t_chk));
+            prof_prev_end = t_end;
+         }
+#else
          status = runloop_iterate();
          /* As every frame loop does: the wait above may return with
           * finished tasks unretired, stalling a staged content load */
          task_queue_check();
+#endif
          if (status == -1)
          {
             /* RetroArch requested core switch or exit */
