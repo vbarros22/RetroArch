@@ -1,3 +1,215 @@
+diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
+index 57feb6b..e38ce59 100644
+--- a/src/burn/drv/sega/sys16_gfx.cpp
++++ b/src/burn/drv/sega/sys16_gfx.cpp
+@@ -61,6 +61,25 @@ static UINT8 System16PaletteHilight[32];
+ 
+ static INT32 AltModeKludge = 0; // a couple System 16B games have slightly different rendering (dunkshot, timescan)
+ 
++// 16B tile writes queue the tile for a redraw rather than rebuilding the
++// whole 1024x512 layer; full rebuilds stay for page/bank changes and overflow.
++// Index: 0 Fg, 1 Bg, 2 FgAlt, 3 BgAlt (as System16Page)
++#define SYS16B_DIRTY_MAX	256
++static UINT16 System16BDirty[4][SYS16B_DIRTY_MAX];
++static INT32 System16BDirtyCount[4];
++
++static void System16BMarkTile(INT32 Layer, UINT32 TileIndex)
++{
++	if (AltModeKludge || System16BDirtyCount[Layer] >= SYS16B_DIRTY_MAX) {
++		if (Layer == 0) System16RecalcFgTileMap = 1;
++		if (Layer == 1) System16RecalcBgTileMap = 1;
++		if (Layer == 2) System16RecalcFgAltTileMap = 1;
++		if (Layer == 3) System16RecalcBgAltTileMap = 1;
++		return;
++	}
++	System16BDirty[Layer][System16BDirtyCount[Layer]++] = TileIndex;
++}
++
+ /*====================================================
+ Scan Function
+ ====================================================*/
+@@ -231,6 +250,8 @@ void System16BTileMapsInit(INT32 bOpaque)
+ 	pSys16FgAltTileMapPri1 = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
+ 
+ 	pSpriteBitmap = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
++
++	memset(System16BDirtyCount, 0, sizeof(System16BDirtyCount));
+ }
+ 
+ void System16TileMapsExit()
+@@ -784,44 +805,117 @@ static void System16ACreateTileMaps()
+ 	}
+ }
+ 
++static void System16BUpdateDirtyTiles(INT32 Layer)
++{
++	UINT16 *VideoRam = (UINT16*)System16TileRam;
++	UINT16 *pPri0 = NULL, *pPri1 = NULL, *pOpaque = NULL;
++	UINT16 EffPage = System16Page[Layer];
++	INT32 ColourDepth = 3;
++	INT32 ColourOffsMultiplier = 1;
++	INT32 n, TilePage;
++
++	if (Lockonph) {
++		ColourDepth = 4;
++		ColourOffsMultiplier = 2;
++	}
++
++	if (Layer == 0) { pPri0 = pSys16FgTileMapPri0; pPri1 = pSys16FgTileMapPri1; }
++	if (Layer == 1) { pPri0 = pSys16BgTileMapPri0; pPri1 = pSys16BgTileMapPri1; pOpaque = pSys16BgTileMapOpaque; }
++	if (Layer == 2) { pPri0 = pSys16FgAltTileMapPri0; pPri1 = pSys16FgAltTileMapPri1; }
++	if (Layer == 3) { pPri0 = pSys16BgAltTileMapPri0; pPri1 = pSys16BgAltTileMapPri1; pOpaque = pSys16BgAltTileMapOpaque; }
++	if (!System16CreateOpaqueTileMaps) pOpaque = NULL;
++
++	for (n = 0; n < System16BDirtyCount[Layer]; n++) {
++		INT32 TileIndex = System16BDirty[Layer][n];
++		INT32 Page = TileIndex >> 11;
++		INT32 mx = TileIndex & 0x3f;
++		INT32 my = (TileIndex >> 6) & 0x1f;
++		INT32 Attr = BURN_ENDIAN_SWAP_INT16(VideoRam[TileIndex]);
++		INT32 Priority = (Attr >> 15) & 1;
++		INT32 Code = Attr & 0x1fff;
++		INT32 Colour = (Attr >> 6) & 0x7f;
++		INT32 ColourOff = System16TilemapColorOffset;
++
++		Code = System16TileBanks[Code / System16TileBankSize] * System16TileBankSize + Code % System16TileBankSize;
++		Code &= (System16NumTiles - 1);
++		if (Colour >= 0x20) ColourOff = (0x100 * ColourOffsMultiplier) | System16TilemapColorOffset;
++		if (Colour >= 0x40) ColourOff = (0x200 * ColourOffsMultiplier) | System16TilemapColorOffset;
++		if (Colour >= 0x60) ColourOff = (0x300 * ColourOffsMultiplier) | System16TilemapColorOffset;
++
++		for (TilePage = 0; TilePage < 4; TilePage++) {
++			INT32 x, y, r;
++			if (((EffPage >> (TilePage * 4)) & 0x0f) != Page) continue;
++			x = 8 * mx + ((TilePage & 1) ? 512 : 0);
++			y = 8 * my + ((TilePage & 2) ? 256 : 0);
++			for (r = 0; r < 8; r++) {
++				memset(pPri0 + (y + r) * 1024 + x, 0, 8 * sizeof(UINT16));
++				memset(pPri1 + (y + r) * 1024 + x, 0, 8 * sizeof(UINT16));
++			}
++			if (pOpaque) RenderTile(pOpaque, Code, x, y, Colour, ColourDepth, ColourOff, System16Tiles);
++			RenderTile_Mask(Priority ? pPri1 : pPri0, Code, x, y, Colour, ColourDepth, 0, ColourOff, System16Tiles);
++		}
++	}
++	System16BDirtyCount[Layer] = 0;
++}
++
+ static void System16BCreateTileMaps()
+ {
+ 	UINT16 *TextRam = (UINT16*)System16TextRam;
+-	INT32 i;
++	INT32 i, Used;
+ 	
+ 	// Check if we need the alt tilemaps
+-	if (System16RecalcFgAltTileMap) {
+-		System16RecalcFgAltTileMap = 0;
++	if (System16RecalcFgAltTileMap || System16BDirtyCount[2]) {
++		Used = 0;
+ 		for (i = 0xf80/2 + 0 * 0x40/2; i < 0xf80/2 + 0 * 0x40/2 + 224/8; i++) {
+-			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcFgAltTileMap = 1;
++			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) Used = 1;
++		}
++		if (!Used) {
++			System16RecalcFgAltTileMap = 0;
++			System16BDirtyCount[2] = 0;
+ 		}
+ 	}
+ 	
+-	if (System16RecalcBgAltTileMap) {
+-		System16RecalcBgAltTileMap = 0;
++	if (System16RecalcBgAltTileMap || System16BDirtyCount[3]) {
++		Used = 0;
+ 		for (i = 0xf80/2 + 1 * 0x40/2; i < 0xf80/2 + 1 * 0x40/2 + 224/8; i++) {
+-			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) System16RecalcBgAltTileMap = 1;
++			if (BURN_ENDIAN_SWAP_INT16(TextRam[i]) & 0x8000) Used = 1;
++		}
++		if (!Used) {
++			System16RecalcBgAltTileMap = 0;
++			System16BDirtyCount[3] = 0;
+ 		}
+ 	}
+ 
+ 	if (System16RecalcBgTileMap) {
+ 		System16BCreateBgTileMaps();
+ 		System16RecalcBgTileMap = 0;
++		System16BDirtyCount[1] = 0;
++	} else if (System16BDirtyCount[1]) {
++		System16BUpdateDirtyTiles(1);
+ 	}
+ 	
+ 	if (System16RecalcBgAltTileMap) {
+ 		System16BCreateBgAltTileMaps();
+ 		System16RecalcBgAltTileMap = 0;
++		System16BDirtyCount[3] = 0;
++	} else if (System16BDirtyCount[3]) {
++		System16BUpdateDirtyTiles(3);
+ 	}
+ 	
+ 	if (System16RecalcFgTileMap) {
+ 		System16BCreateFgTileMaps();
+ 		System16RecalcFgTileMap = 0;
++		System16BDirtyCount[0] = 0;
++	} else if (System16BDirtyCount[0]) {
++		System16BUpdateDirtyTiles(0);
+ 	}
+ 	
+ 	if (System16RecalcFgAltTileMap) {
+ 		System16BCreateFgAltTileMaps();
+ 		System16RecalcFgAltTileMap = 0;
++		System16BDirtyCount[2] = 0;
++	} else if (System16BDirtyCount[2]) {
++		System16BUpdateDirtyTiles(2);
+ 	}
+ }
+ 
+@@ -939,19 +1033,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+ 	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
+ 	
+ 	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
+-		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16RecalcFgTileMap = 1;
++		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16BMarkTile(0, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= BgPage1Addr && Offset <= (BgPage1Addr + 0xfff)) || (Offset >= BgPage2Addr && Offset <= (BgPage2Addr + 0xfff)) || (Offset >= BgPage3Addr && Offset <= (BgPage3Addr + 0xfff)) || (Offset >= BgPage4Addr && Offset <= (BgPage4Addr + 0xfff))) {
+-		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16RecalcBgTileMap = 1;
++		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16BMarkTile(1, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= FgAltPage1Addr && Offset <= (FgAltPage1Addr + 0xfff)) || (Offset >= FgAltPage2Addr && Offset <= (FgAltPage2Addr + 0xfff)) || (Offset >= FgAltPage3Addr && Offset <= (FgAltPage3Addr + 0xfff)) || (Offset >= FgAltPage4Addr && Offset <= (FgAltPage4Addr + 0xfff))) {
+-		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16RecalcFgAltTileMap = 1;
++		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16BMarkTile(2, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= BgAltPage1Addr && Offset <= (BgAltPage1Addr + 0xfff)) || (Offset >= BgAltPage2Addr && Offset <= (BgAltPage2Addr + 0xfff)) || (Offset >= BgAltPage3Addr && Offset <= (BgAltPage3Addr + 0xfff)) || (Offset >= BgAltPage4Addr && Offset <= (BgAltPage4Addr + 0xfff))) {
+-		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16RecalcBgAltTileMap = 1;
++		if (BURN_ENDIAN_SWAP_INT16(TileRam[Offset >> 1]) != d) System16BMarkTile(3, Offset >> 1);
+ 	}	
+ 	
+ 	TileRam[Offset >> 1] = BURN_ENDIAN_SWAP_INT16(d);
+@@ -980,19 +1074,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
+ 	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
+ 	
+ 	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
+-		if (System16TileRam[Offset] != d) System16RecalcFgTileMap = 1;
++		if (System16TileRam[Offset] != d) System16BMarkTile(0, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= BgPage1Addr && Offset <= (BgPage1Addr + 0xfff)) || (Offset >= BgPage2Addr && Offset <= (BgPage2Addr + 0xfff)) || (Offset >= BgPage3Addr && Offset <= (BgPage3Addr + 0xfff)) || (Offset >= BgPage4Addr && Offset <= (BgPage4Addr + 0xfff))) {
+-		if (System16TileRam[Offset] != d) System16RecalcBgTileMap = 1;
++		if (System16TileRam[Offset] != d) System16BMarkTile(1, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= FgAltPage1Addr && Offset <= (FgAltPage1Addr + 0xfff)) || (Offset >= FgAltPage2Addr && Offset <= (FgAltPage2Addr + 0xfff)) || (Offset >= FgAltPage3Addr && Offset <= (FgAltPage3Addr + 0xfff)) || (Offset >= FgAltPage4Addr && Offset <= (FgAltPage4Addr + 0xfff))) {
+-		if (System16TileRam[Offset] != d) System16RecalcFgAltTileMap = 1;
++		if (System16TileRam[Offset] != d) System16BMarkTile(2, Offset >> 1);
+ 	}
+ 	
+ 	if ((Offset >= BgAltPage1Addr && Offset <= (BgAltPage1Addr + 0xfff)) || (Offset >= BgAltPage2Addr && Offset <= (BgAltPage2Addr + 0xfff)) || (Offset >= BgAltPage3Addr && Offset <= (BgAltPage3Addr + 0xfff)) || (Offset >= BgAltPage4Addr && Offset <= (BgAltPage4Addr + 0xfff))) {
+-		if (System16TileRam[Offset] != d) System16RecalcBgAltTileMap = 1;
++		if (System16TileRam[Offset] != d) System16BMarkTile(3, Offset >> 1);
+ 	}	
+ 	
+ 	System16TileRam[Offset] = d;
 diff --git a/src/burner/libretro/Makefile.common b/src/burner/libretro/Makefile.common
 index 51171b7..704407e 100644
 --- a/src/burner/libretro/Makefile.common
