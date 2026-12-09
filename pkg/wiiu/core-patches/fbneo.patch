@@ -160,7 +160,7 @@ index 3aad4a4..768d9c6 100644
  // this isn't great
  struct threadystruct
 diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
-index 57feb6b..9325806 100644
+index 57feb6b..e23c03d 100644
 --- a/src/burn/drv/sega/sys16_gfx.cpp
 +++ b/src/burn/drv/sega/sys16_gfx.cpp
 @@ -1,5 +1,10 @@
@@ -219,7 +219,7 @@ index 57feb6b..9325806 100644
  	BurnFree(pSys16BgTileMapOpaque);
  	BurnFree(pSys16BgAltTileMapOpaque);
  	BurnFree(pSys16BgTileMapPri0);
-@@ -784,44 +816,254 @@ static void System16ACreateTileMaps()
+@@ -784,44 +816,302 @@ static void System16ACreateTileMaps()
  	}
  }
  
@@ -343,9 +343,55 @@ index 57feb6b..9325806 100644
 +#define SYS16B_JOB_BUILD	0
 +#define SYS16B_JOB_TILES	1
 +#define SYS16B_JOB_MIX		2
++#define SYS18_JOB_TILES		3
++#define SYS18_JOB_MIX		4
++static INT32 System18JobVdp = 0, System18JobVdpLayer = 0, System18JobVdpPri = 0;
 +static volatile INT32 System16BJob = 0;
 +
 +static void System18RenderTileLayerRows(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority, INT32 y0, INT32 y1);
++
++static void System18DrawVDPRows(INT32 prio, INT32 y0, INT32 y1);
++
++static void System18TilesRows(INT32 y0, INT32 y1)
++{
++	if (nBurnLayer & 1) System18RenderTileLayerRows(1, 0, 0, 0, y0, y1);
++	if (nBurnLayer & 1) System18RenderTileLayerRows(1, 1, 0, 0, y0, y1);
++	if (System18JobVdp && System18JobVdpLayer == 0) System18DrawVDPRows(System18JobVdpPri, y0, y1);
++
++	if (nBurnLayer & 2) System18RenderTileLayerRows(1, 0, 1, 1, y0, y1);
++	if (nBurnLayer & 4) System18RenderTileLayerRows(1, 1, 1, 2, y0, y1);
++	if (System18JobVdp && System18JobVdpLayer == 1) System18DrawVDPRows(System18JobVdpPri, y0, y1);
++
++	if (nBurnLayer & 8)    System18RenderTileLayerRows(0, 0, 1, 2, y0, y1);
++	if (nSpriteEnable & 1) System18RenderTileLayerRows(0, 1, 1, 4, y0, y1);
++	if (System18JobVdp && System18JobVdpLayer == 2) System18DrawVDPRows(System18JobVdpPri, y0, y1);
++}
++
++static void System18MixRows(INT32 y0, INT32 y1)
++{
++	UINT16 *PalRAM = (UINT16*)System16PaletteRam;
++
++	for (INT32 y = y0; y < y1; y++) {
++		UINT16* pPixel = pSpriteBitmap + (y * 320);
++		UINT8*    pPri = pPrioDraw  + (y * nScreenWidth);
++		UINT16*  pDest = pTransDraw + (y * 320);
++
++		for (INT32 x = 0; x < nScreenWidth; x++) {
++			UINT16 pix = pPixel[x];
++			INT32 pri = (pix >> 10) & 3;
++
++			if (pix != 0xffff) {
++				if ((1<<pri) > pPri[x]) {
++					if ((pix & 0x3f0) == 0x3f0) {
++						pDest[x] += (BURN_ENDIAN_SWAP_INT16(PalRAM[pPixel[x]]) & 0x8000) ? (System16PaletteEntries * 2) : System16PaletteEntries;
++					} else {
++						pDest[x] = ((pix & 0x3ff) | System16SpritePalOffset);
++					}
++				}
++			}
++		}
++	}
++}
 +
 +static void System16BTilesRows(INT32 y0, INT32 y1)
 +{
@@ -398,6 +444,8 @@ index 57feb6b..9325806 100644
 +		if (part == 0) y1 = mid; else y0 = mid;
 +		if (job == SYS16B_JOB_TILES) System16BTilesRows(y0, y1);
 +		if (job == SYS16B_JOB_MIX) System16BMixRows(y0, y1);
++		if (job == SYS18_JOB_TILES) System18TilesRows(y0, y1);
++		if (job == SYS18_JOB_MIX) System18MixRows(y0, y1);
 +	}
 +}
 +
@@ -499,7 +547,7 @@ index 57feb6b..9325806 100644
  	}
  }
  
-@@ -939,19 +1181,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+@@ -939,19 +1229,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -523,7 +571,7 @@ index 57feb6b..9325806 100644
  	}	
  	
  	TileRam[Offset >> 1] = BURN_ENDIAN_SWAP_INT16(d);
-@@ -980,19 +1222,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
+@@ -980,19 +1270,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -547,7 +595,34 @@ index 57feb6b..9325806 100644
  	}	
  	
  	System16TileRam[Offset] = d;
-@@ -5135,7 +5377,7 @@ inline static void System16BUpdateTileValues()
+@@ -4879,11 +5169,12 @@ static void System16RotateDrawScaled()
+ Genesis VDP Rendering
+ ====================================================*/
+ 
+-static void System18DrawVDP(INT32 prio)
++static void System18DrawVDPRows(INT32 prio, INT32 y0, INT32 y1)
+ {
+ 	INT32 x, y;
+ 
+-	for (y = 0; y < 224; y++)
++	if (y1 > 224) y1 = 224;
++	for (y = y0; y < y1; y++)
+ 	{
+ 		UINT16 *src = pTempDraw + (y * 512);
+ 		UINT16 *dst = pTransDraw + (y * 320);
+@@ -4901,6 +5192,11 @@ static void System18DrawVDP(INT32 prio)
+ 	}
+ }
+ 
++static void System18DrawVDP(INT32 prio)
++{
++	System18DrawVDPRows(prio, 0, 224);
++}
++
+ void UpdateSystem18VDP()
+ {
+ 	for (INT32 y = 0; y < 224; y++) {
+@@ -5135,7 +5431,7 @@ inline static void System16BUpdateTileValues()
  }
  
  // System 18 / 16B v dink.01
@@ -556,7 +631,7 @@ index 57feb6b..9325806 100644
  {
  	INT32 xScroll, yScroll, x, y;
  	UINT16 *TextRam = (UINT16*)System16TextRam;
-@@ -5149,7 +5391,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+@@ -5149,7 +5445,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
  	INT32 xSrcOff, ySrcOff, RowScrollIndex, RowScroll, xEffScroll, yEffScroll;
  
  	if (yScroll & 0x8000) {
@@ -565,7 +640,7 @@ index 57feb6b..9325806 100644
  			pTileMapDest = pTransDraw + (y * nScreenWidth);
  			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
  
-@@ -5203,7 +5445,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+@@ -5203,7 +5499,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
  			}
  		}
  	} else {
@@ -574,19 +649,59 @@ index 57feb6b..9325806 100644
  			pTileMapDest = pTransDraw + (y * nScreenWidth);
  			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
  
-@@ -5258,6 +5500,11 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
- 	}
- }
+@@ -5454,17 +5750,10 @@ INT32 System18Render()
  
-+static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority)
-+{
-+	System18RenderTileLayerRows(Page, PriorityDraw, Transparent, Priority, 0, nScreenHeight);
-+}
-+
- static void System18RenderTextLayer(INT32 PriorityDraw, INT32 tpri)
- {
- 	INT32 mx, my, Code, Colour, x, y, Priority, TileIndex = 0;
-@@ -5508,7 +5755,20 @@ INT32 System16BAltRender()
+ 	if (VDP_Enable) UpdateSystem18VDP();
+ 
+-	if (nBurnLayer & 1) System18RenderTileLayer(1, 0, 0, 0);
+-	if (nBurnLayer & 1) System18RenderTileLayer(1, 1, 0, 0);
+-	if (VDP_Enable && VDPLayer == 0) System18DrawVDP(VDPPri);
+-
+-	if (nBurnLayer & 2) System18RenderTileLayer(1, 0, 1, 1);
+-	if (nBurnLayer & 4) System18RenderTileLayer(1, 1, 1, 2);
+-	if (VDP_Enable && VDPLayer == 1) System18DrawVDP(VDPPri);
+-
+-	if (nBurnLayer & 8)    System18RenderTileLayer(0, 0, 1, 2);
+-	if (nSpriteEnable & 1) System18RenderTileLayer(0, 1, 1, 4);
+-	if (VDP_Enable && VDPLayer == 2) System18DrawVDP(VDPPri);
++	System18JobVdp = VDP_Enable;
++	System18JobVdpLayer = VDPLayer;
++	System18JobVdpPri = VDPPri;
++	System16BRunParts(SYS18_JOB_TILES);
+ 
+ 	if (nSpriteEnable & 2) System18RenderTextLayer(0, 4);
+ 	if (nSpriteEnable & 4) System18RenderTextLayer(1, 8);
+@@ -5472,28 +5761,7 @@ INT32 System18Render()
+ 
+ 	if (nSpriteEnable & 8) System18RenderSpriteLayer();
+ 
+-	for (INT32 y = 0; y < nScreenHeight; y++) {
+-		for (INT32 x = 0; x < nScreenWidth; x++) {
+-			UINT16* pPixel = pSpriteBitmap + (y * 320);
+-			UINT8*    pPri = pPrioDraw  + (y * nScreenWidth);
+-			UINT16*  pDest = pTransDraw + (y * 320);
+-			UINT16 *PalRAM = (UINT16*)System16PaletteRam;
+-
+-			UINT16 pix = pPixel[x];
+-			INT32 pri = (pix >> 10) & 3;
+-
+-			if (pix != 0xffff) {
+-				if ((1<<pri) > pPri[x]) {
+-
+-					if ((pix & 0x3f0) == 0x3f0) {
+-						pDest[x] += (BURN_ENDIAN_SWAP_INT16(PalRAM[pPixel[x]]) & 0x8000) ? (System16PaletteEntries * 2) : System16PaletteEntries;
+-					} else {
+-						pDest[x] = ((pix & 0x3ff) | System16SpritePalOffset);
+-					}
+-				}
+-			}
+-		}
+-	}
++	System16BRunParts(SYS18_JOB_MIX);
+ 
+ 	BurnTransferCopy(System16Palette);
+ 
+@@ -5508,7 +5776,20 @@ INT32 System16BAltRender()
  	return System16BRender();
  }
  
@@ -607,7 +722,7 @@ index 57feb6b..9325806 100644
  {
  	BurnTransferClear();
  
-@@ -5525,11 +5785,17 @@ INT32 System16BRender()
+@@ -5525,11 +5806,17 @@ INT32 System16BRender()
  	}
  	System16BUpdateTileValues();
  
@@ -625,7 +740,7 @@ index 57feb6b..9325806 100644
  
  	if (Lockonph || ((BurnDrvGetHardwareCode() & HARDWARE_SEGA_DFJAIL))) {
  		PhilkoCalcPalette();
-@@ -5537,40 +5803,14 @@ INT32 System16BRender()
+@@ -5537,40 +5824,14 @@ INT32 System16BRender()
  		System16CalcPalette();
  	}
  
