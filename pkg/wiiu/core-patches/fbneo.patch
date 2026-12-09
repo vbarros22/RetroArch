@@ -160,7 +160,7 @@ index 3aad4a4..768d9c6 100644
  // this isn't great
  struct threadystruct
 diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
-index 57feb6b..d79a6c5 100644
+index 57feb6b..9325806 100644
 --- a/src/burn/drv/sega/sys16_gfx.cpp
 +++ b/src/burn/drv/sega/sys16_gfx.cpp
 @@ -1,5 +1,10 @@
@@ -219,7 +219,7 @@ index 57feb6b..d79a6c5 100644
  	BurnFree(pSys16BgTileMapOpaque);
  	BurnFree(pSys16BgAltTileMapOpaque);
  	BurnFree(pSys16BgTileMapPri0);
-@@ -784,44 +816,184 @@ static void System16ACreateTileMaps()
+@@ -784,44 +816,254 @@ static void System16ACreateTileMaps()
  	}
  }
  
@@ -338,27 +338,97 @@ index 57feb6b..d79a6c5 100644
 +	}
 +}
 +
-+static void System16BBuildThreadJob()
++// The other 16B jobs split the screen at its middle line, rows above on the
++// calling thread; every pixel is written by one thread, in the usual order.
++#define SYS16B_JOB_BUILD	0
++#define SYS16B_JOB_TILES	1
++#define SYS16B_JOB_MIX		2
++static volatile INT32 System16BJob = 0;
++
++static void System18RenderTileLayerRows(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority, INT32 y0, INT32 y1);
++
++static void System16BTilesRows(INT32 y0, INT32 y1)
 +{
-+	System16BBuildPart(1);
++	if (nBurnLayer & 1) System18RenderTileLayerRows(1, 0, 0, 0, y0, y1);
++	if (nBurnLayer & 1) System18RenderTileLayerRows(1, 1, 0, 0, y0, y1);
++
++	if (nBurnLayer & 2) System18RenderTileLayerRows(1, 0, 1, 1, y0, y1);
++	if (nBurnLayer & 4) System18RenderTileLayerRows(1, 1, 1, 2, y0, y1);
++
++	if (nBurnLayer & 8)    System18RenderTileLayerRows(0, 0, 1, 2, y0, y1);
++	if (nSpriteEnable & 1) System18RenderTileLayerRows(0, 1, 1, 4, y0, y1);
++}
++
++static void System16BMixRows(INT32 y0, INT32 y1)
++{
++	for (INT32 y = y0; y < y1; y++) {
++		for (INT32 x = 0; x < nScreenWidth; x++) {
++			UINT16* pPixel = pSpriteBitmap + ((y - System16SpriteYOffset) * 320);
++			UINT8*    pPri = pPrioDraw  + (y * nScreenWidth);
++			UINT16*  pDest = pTransDraw + (y * 320);
++
++			UINT16 pix = pPixel[x];
++			INT32 pri = (pix >> 10) & 3;
++
++			if (pix != 0xffff) {
++				if ((1<<pri) > pPri[x]) {
++					if ((pix & 0x3f0) == 0x3f0) {
++						pDest[x] += System16PaletteEntries;
++					} else {
++						pDest[x] = ((pix & 0x3ff) | System16SpritePalOffset);
++					}
++				}
++			}
++		}
++	}
++
++}
++
++static void System16BRunPart(INT32 job, INT32 part)
++{
++	if (job == SYS16B_JOB_BUILD) {
++		System16BBuildPart(part);
++	} else {
++		INT32 y0 = 0, y1 = nScreenHeight;
++		if (job == SYS16B_JOB_MIX) {
++			y0 = System16SpriteYOffset;
++			y1 = nScreenHeight - System16SpriteYOffset;
++		}
++		INT32 mid = y0 + (y1 - y0) / 2;
++		if (part == 0) y1 = mid; else y0 = mid;
++		if (job == SYS16B_JOB_TILES) System16BTilesRows(y0, y1);
++		if (job == SYS16B_JOB_MIX) System16BMixRows(y0, y1);
++	}
++}
++
++static void System16BThreadJob()
++{
++	System16BRunPart(System16BJob, 1);
++}
++
++// Runs a job's two parts, the second on the other thread where there is one.
++static void System16BRunParts(INT32 job)
++{
++#if (THREADY != THREADY_0THREAD)
++	if (!System16BThreadsOn) {
++		thready.init(System16BThreadJob);
++		System16BThreadsOn = 1;
++	}
++	System16BJob = job;
++	thready.notify();		/* (runs the job right here if the thread couldn't be made) */
++	System16BRunPart(job, 0);
++	thready.notify_wait();
++#else
++	System16BRunPart(job, 0);
++	System16BRunPart(job, 1);
++#endif
 +}
 +
 +static void System16BBuildLayers(INT32 Mask)
 +{
 +	if (!Mask) return;
 +	System16BBuildMask = Mask;
-+#if (THREADY != THREADY_0THREAD)
-+	if (!System16BThreadsOn) {
-+		thready.init(System16BBuildThreadJob);
-+		System16BThreadsOn = 1;
-+	}
-+	thready.notify();		/* (runs the job right here if the thread couldn't be made) */
-+	System16BBuildPart(0);
-+	thready.notify_wait();
-+#else
-+	System16BBuildPart(0);
-+	System16BBuildPart(1);
-+#endif
++	System16BRunParts(SYS16B_JOB_BUILD);
 +}
 +
  static void System16BCreateTileMaps()
@@ -429,7 +499,7 @@ index 57feb6b..d79a6c5 100644
  	}
  }
  
-@@ -939,19 +1111,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+@@ -939,19 +1181,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -453,7 +523,7 @@ index 57feb6b..d79a6c5 100644
  	}	
  	
  	TileRam[Offset >> 1] = BURN_ENDIAN_SWAP_INT16(d);
-@@ -980,19 +1152,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
+@@ -980,19 +1222,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -477,7 +547,46 @@ index 57feb6b..d79a6c5 100644
  	}	
  	
  	System16TileRam[Offset] = d;
-@@ -5508,7 +5680,20 @@ INT32 System16BAltRender()
+@@ -5135,7 +5377,7 @@ inline static void System16BUpdateTileValues()
+ }
+ 
+ // System 18 / 16B v dink.01
+-static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority)
++static void System18RenderTileLayerRows(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority, INT32 y0, INT32 y1)
+ {
+ 	INT32 xScroll, yScroll, x, y;
+ 	UINT16 *TextRam = (UINT16*)System16TextRam;
+@@ -5149,7 +5391,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+ 	INT32 xSrcOff, ySrcOff, RowScrollIndex, RowScroll, xEffScroll, yEffScroll;
+ 
+ 	if (yScroll & 0x8000) {
+-		for (y = 0; y < nScreenHeight; y++) {
++		for (y = y0; y < y1; y++) {
+ 			pTileMapDest = pTransDraw + (y * nScreenWidth);
+ 			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
+ 
+@@ -5203,7 +5445,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+ 			}
+ 		}
+ 	} else {
+-		for (y = 0; y < nScreenHeight; y++) {
++		for (y = y0; y < y1; y++) {
+ 			pTileMapDest = pTransDraw + (y * nScreenWidth);
+ 			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
+ 
+@@ -5258,6 +5500,11 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+ 	}
+ }
+ 
++static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transparent, INT32 Priority)
++{
++	System18RenderTileLayerRows(Page, PriorityDraw, Transparent, Priority, 0, nScreenHeight);
++}
++
+ static void System18RenderTextLayer(INT32 PriorityDraw, INT32 tpri)
+ {
+ 	INT32 mx, my, Code, Colour, x, y, Priority, TileIndex = 0;
+@@ -5508,7 +5755,20 @@ INT32 System16BAltRender()
  	return System16BRender();
  }
  
@@ -498,7 +607,7 @@ index 57feb6b..d79a6c5 100644
  {
  	BurnTransferClear();
  
-@@ -5525,11 +5710,17 @@ INT32 System16BRender()
+@@ -5525,11 +5785,17 @@ INT32 System16BRender()
  	}
  	System16BUpdateTileValues();
  
@@ -516,6 +625,49 @@ index 57feb6b..d79a6c5 100644
  
  	if (Lockonph || ((BurnDrvGetHardwareCode() & HARDWARE_SEGA_DFJAIL))) {
  		PhilkoCalcPalette();
+@@ -5537,40 +5803,14 @@ INT32 System16BRender()
+ 		System16CalcPalette();
+ 	}
+ 
+-	if (nBurnLayer & 1) System18RenderTileLayer(1, 0, 0, 0);
+-	if (nBurnLayer & 1) System18RenderTileLayer(1, 1, 0, 0);
+-
+-	if (nBurnLayer & 2) System18RenderTileLayer(1, 0, 1, 1);
+-	if (nBurnLayer & 4) System18RenderTileLayer(1, 1, 1, 2);
+-
+-	if (nBurnLayer & 8)    System18RenderTileLayer(0, 0, 1, 2);
+-	if (nSpriteEnable & 1) System18RenderTileLayer(0, 1, 1, 4);
++	System16BRunParts(SYS16B_JOB_TILES);
+ 
+ 	if (nSpriteEnable & 2) System18RenderTextLayer(0, 4);
+ 	if (nSpriteEnable & 4) System18RenderTextLayer(1, 8);
+ 
+ 	if (nSpriteEnable & 8) System18RenderSpriteLayer();
+ 
+-	for (INT32 y = System16SpriteYOffset; y < (nScreenHeight - System16SpriteYOffset); y++) {
+-		for (INT32 x = 0; x < nScreenWidth; x++) {
+-			UINT16* pPixel = pSpriteBitmap + ((y - System16SpriteYOffset) * 320);
+-			UINT8*    pPri = pPrioDraw  + (y * nScreenWidth);
+-			UINT16*  pDest = pTransDraw + (y * 320);
+-
+-			UINT16 pix = pPixel[x];
+-			INT32 pri = (pix >> 10) & 3;
+-
+-			if (pix != 0xffff) {
+-				if ((1<<pri) > pPri[x]) {
+-					if ((pix & 0x3f0) == 0x3f0) {
+-						pDest[x] += System16PaletteEntries;
+-					} else {
+-						pDest[x] = ((pix & 0x3ff) | System16SpritePalOffset);
+-					}
+-				}
+-			}
+-		}
+-	}
++	System16BRunParts(SYS16B_JOB_MIX);
+ 
+ 	BurnTransferCopy(System16Palette);
+ 
 diff --git a/src/burn/drv/sega/sys16_run.cpp b/src/burn/drv/sega/sys16_run.cpp
 index 9850a31..63e8d8f 100644
 --- a/src/burn/drv/sega/sys16_run.cpp
