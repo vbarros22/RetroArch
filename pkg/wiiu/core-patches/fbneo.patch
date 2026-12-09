@@ -1,5 +1,166 @@
+diff --git a/src/burn/devices/thready.h b/src/burn/devices/thready.h
+index 3aad4a4..6e04d15 100644
+--- a/src/burn/devices/thready.h
++++ b/src/burn/devices/thready.h
+@@ -36,6 +36,13 @@
+ static inline void thready_sem_wait(sem_t *sem) { while (sem_wait(sem) != 0 && errno == EINTR) { } }
+ #endif
+ 
++#define THREADY_RTHREADS	6 // libretro-common rthreads (Wii U)
++
++#if !defined(THREADY) && defined(WIIU)
++#define THREADY THREADY_RTHREADS
++#include <rthreads/rthreads.h>
++#endif
++
+ #ifndef THREADY
+ // system not windows and without pthreads
+ #define THREADY THREADY_0THREAD
+@@ -685,6 +692,142 @@ static void *ThreadyProc(void *param) {
+ #endif // THREADY_PTHREADAPL
+ 
+ 
++#if (THREADY == THREADY_RTHREADS)
++// rthreads has no semaphore: a lock, two conditions and two flags stand in
++static void ThreadyProc(void*);
++
++struct threadystruct
++{
++	INT32 thready_ok;
++	INT32 ok_to_thread;
++	INT32 ok_to_wait;
++	INT32 end_thread;
++	INT32 go;
++	INT32 done;
++	slock_t *lock;
++	scond_t *go_cond;
++	scond_t *done_cond;
++	sthread_t *our_thread;
++	void (*our_callback)();
++	INT32 startup_frame;
++
++	void init(void (*thread_callback)()) {
++		thready_ok = 0;
++		ok_to_thread = 0;
++		ok_to_wait = 0;
++		end_thread = 0;
++		go = 0;
++		done = 0;
++		our_thread = NULL;
++
++		our_callback = thread_callback;
++
++		lock = slock_new();
++		go_cond = scond_new();
++		done_cond = scond_new();
++		if (lock && go_cond && done_cond)
++			our_thread = sthread_create(ThreadyProc, this);
++
++		if (our_thread) {
++			bprintf(0, _T("Thready: we're gonna git 'r dun!\n"));
++			thready_ok = 1;
++			ok_to_thread = 1;
++		} else {
++			bprintf(0, _T("Thready: failure to create thread - falling back to single-thread mode!\n"));
++			if (lock) slock_free(lock);
++			if (go_cond) scond_free(go_cond);
++			if (done_cond) scond_free(done_cond);
++			lock = NULL;
++			go_cond = done_cond = NULL;
++		}
++	}
++
++	void exit() {
++		if (thready_ok) {
++			slock_lock(lock);
++			end_thread = 1;
++			go = 1;
++			scond_signal(go_cond);
++			slock_unlock(lock);
++			sthread_join(our_thread);
++			slock_free(lock);
++			scond_free(go_cond);
++			scond_free(done_cond);
++			thready_ok = 0;
++		}
++	}
++
++	void scan() {
++		SCAN_VAR(startup_frame);
++	}
++
++	void reset() {
++		startup_frame = STARTUP_FRAMES;
++	}
++
++	void set_threading(INT32 value)
++	{
++		ok_to_thread = value;
++	}
++
++	INT32 is_threaded() {
++		return thready_ok && ok_to_thread && startup_frame <= 0;
++	}
++	void notify() {
++		if (startup_frame > 0) {
++			startup_frame--;
++			our_callback();
++			return;
++		}
++		if (thready_ok && ok_to_thread) {
++			slock_lock(lock);
++			go = 1;
++			scond_signal(go_cond);
++			slock_unlock(lock);
++			ok_to_wait = 1;
++		} else {
++			our_callback();
++		}
++	}
++	void notify_wait() {
++		if (ok_to_wait) {
++			slock_lock(lock);
++			while (!done)
++				scond_wait(done_cond, lock);
++			done = 0;
++			slock_unlock(lock);
++			ok_to_wait = 0;
++		}
++	}
++};
++
++#ifndef THREADY_NO_GLOBAL
++static threadystruct thready;
++#endif
++
++static void ThreadyProc(void *param) {
++	threadystruct *t = (threadystruct*)param;
++	for (;;) {
++		slock_lock(t->lock);
++		while (!t->go)
++			scond_wait(t->go_cond, t->lock);
++		t->go = 0;
++		if (t->end_thread) {
++			slock_unlock(t->lock);
++			return;
++		}
++		slock_unlock(t->lock);
++
++		t->our_callback();
++
++		slock_lock(t->lock);
++		t->done = 1;
++		scond_signal(t->done_cond);
++		slock_unlock(t->lock);
++	}
++}
++#endif // THREADY_RTHREADS
++
+ #if (THREADY == THREADY_0THREAD)
+ // this isn't great
+ struct threadystruct
 diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
-index 57feb6b..6c39826 100644
+index 57feb6b..d79a6c5 100644
 --- a/src/burn/drv/sega/sys16_gfx.cpp
 +++ b/src/burn/drv/sega/sys16_gfx.cpp
 @@ -1,5 +1,10 @@
@@ -13,7 +174,7 @@ index 57feb6b..6c39826 100644
  
  INT32 System16SpriteBanks[16];
  INT32 System16TileBanks[8];
-@@ -61,6 +66,25 @@ static UINT8 System16PaletteHilight[32];
+@@ -61,6 +66,27 @@ static UINT8 System16PaletteHilight[32];
  
  static INT32 AltModeKludge = 0; // a couple System 16B games have slightly different rendering (dunkshot, timescan)
  
@@ -23,6 +184,8 @@ index 57feb6b..6c39826 100644
 +#define SYS16B_DIRTY_MAX	256
 +static UINT16 System16BDirty[4][SYS16B_DIRTY_MAX];
 +static INT32 System16BDirtyCount[4];
++static INT32 System16BBuildMask = 0;
++static INT32 System16BThreadsOn = 0;
 +
 +static void System16BMarkTile(INT32 Layer, UINT32 TileIndex)
 +{
@@ -39,7 +202,7 @@ index 57feb6b..6c39826 100644
  /*====================================================
  Scan Function
  ====================================================*/
-@@ -231,6 +255,8 @@ void System16BTileMapsInit(INT32 bOpaque)
+@@ -231,10 +257,16 @@ void System16BTileMapsInit(INT32 bOpaque)
  	pSys16FgAltTileMapPri1 = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
  
  	pSpriteBitmap = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
@@ -48,7 +211,15 @@ index 57feb6b..6c39826 100644
  }
  
  void System16TileMapsExit()
-@@ -784,44 +810,117 @@ static void System16ACreateTileMaps()
+ {
++	if (System16BThreadsOn) {
++		thready.exit();
++		System16BThreadsOn = 0;
++	}
+ 	BurnFree(pSys16BgTileMapOpaque);
+ 	BurnFree(pSys16BgAltTileMapOpaque);
+ 	BurnFree(pSys16BgTileMapPri0);
+@@ -784,44 +816,184 @@ static void System16ACreateTileMaps()
  	}
  }
  
@@ -105,6 +276,91 @@ index 57feb6b..6c39826 100644
 +	System16BDirtyCount[Layer] = 0;
 +}
 +
++// A full rebuild of 16B layers, split by halves of the 512 line map: the
++// calling thread does lines 0-255, thready (where there is one) 256-511.
++static void System16BBuildLayerRows(INT32 Layer, INT32 y0, INT32 y1)
++{
++	UINT16 *VideoRam = (UINT16*)System16TileRam;
++	UINT16 *pPri0 = NULL, *pPri1 = NULL, *pOpaque = NULL;
++	UINT16 EffPage = System16Page[Layer];
++	INT32 ColourDepth = 3;
++	INT32 ColourOffsMultiplier = 1;
++	INT32 TilePage, mx, my;
++
++	if (Lockonph) {
++		ColourDepth = 4;
++		ColourOffsMultiplier = 2;
++	}
++
++	if (Layer == 0) { pPri0 = pSys16FgTileMapPri0; pPri1 = pSys16FgTileMapPri1; }
++	if (Layer == 1) { pPri0 = pSys16BgTileMapPri0; pPri1 = pSys16BgTileMapPri1; pOpaque = pSys16BgTileMapOpaque; }
++	if (Layer == 2) { pPri0 = pSys16FgAltTileMapPri0; pPri1 = pSys16FgAltTileMapPri1; }
++	if (Layer == 3) { pPri0 = pSys16BgAltTileMapPri0; pPri1 = pSys16BgAltTileMapPri1; pOpaque = pSys16BgAltTileMapOpaque; }
++	if (!System16CreateOpaqueTileMaps) pOpaque = NULL;
++
++	memset(pPri0 + y0 * 1024, 0, (y1 - y0) * 1024 * sizeof(UINT16));
++	memset(pPri1 + y0 * 1024, 0, (y1 - y0) * 1024 * sizeof(UINT16));
++	if (pOpaque) memset(pOpaque + y0 * 1024, 0, (y1 - y0) * 1024 * sizeof(UINT16));
++
++	for (TilePage = 0; TilePage < 4; TilePage++) {
++		INT32 ActPage = (EffPage >> (TilePage * 4)) & 0x0f;
++		INT32 xOffs = (TilePage & 1) ? 512 : 0;
++		INT32 yOffs = (TilePage & 2) ? 256 : 0;
++		if (yOffs < y0 || yOffs >= y1) continue;
++		for (my = 0; my < 32; my++) {
++			INT32 y = 8 * my + yOffs;
++			for (mx = 0; mx < 64; mx++) {
++				INT32 TileIndex = (ActPage * 64 * 32) + (my * 64) + mx;
++				INT32 Attr = BURN_ENDIAN_SWAP_INT16(VideoRam[TileIndex]);
++				INT32 x = 8 * mx + xOffs;
++				INT32 Code = Attr & 0x1fff;
++				INT32 Colour = (Attr >> 6) & 0x7f;
++				INT32 ColourOff = System16TilemapColorOffset;
++
++				Code = System16TileBanks[Code / System16TileBankSize] * System16TileBankSize + Code % System16TileBankSize;
++				Code &= (System16NumTiles - 1);
++				if (Colour >= 0x20) ColourOff = (0x100 * ColourOffsMultiplier) | System16TilemapColorOffset;
++				if (Colour >= 0x40) ColourOff = (0x200 * ColourOffsMultiplier) | System16TilemapColorOffset;
++				if (Colour >= 0x60) ColourOff = (0x300 * ColourOffsMultiplier) | System16TilemapColorOffset;
++
++				if (pOpaque) RenderTile(pOpaque, Code, x, y, Colour, ColourDepth, ColourOff, System16Tiles);
++				RenderTile_Mask((Attr & 0x8000) ? pPri1 : pPri0, Code, x, y, Colour, ColourDepth, 0, ColourOff, System16Tiles);
++			}
++		}
++	}
++}
++
++static void System16BBuildPart(INT32 part)
++{
++	INT32 Layer;
++	for (Layer = 0; Layer < 4; Layer++) {
++		if (System16BBuildMask & (1 << Layer)) System16BBuildLayerRows(Layer, part * 256, part * 256 + 256);
++	}
++}
++
++static void System16BBuildThreadJob()
++{
++	System16BBuildPart(1);
++}
++
++static void System16BBuildLayers(INT32 Mask)
++{
++	if (!Mask) return;
++	System16BBuildMask = Mask;
++#if (THREADY != THREADY_0THREAD)
++	if (!System16BThreadsOn) {
++		thready.init(System16BBuildThreadJob);
++		System16BThreadsOn = 1;
++	}
++	thready.notify();		/* (runs the job right here if the thread couldn't be made) */
++	System16BBuildPart(0);
++	thready.notify_wait();
++#else
++	System16BBuildPart(0);
++	System16BBuildPart(1);
++#endif
++}
++
  static void System16BCreateTileMaps()
  {
  	UINT16 *TextRam = (UINT16*)System16TextRam;
@@ -140,40 +396,40 @@ index 57feb6b..6c39826 100644
  		}
  	}
  
- 	if (System16RecalcBgTileMap) {
- 		System16BCreateBgTileMaps();
- 		System16RecalcBgTileMap = 0;
-+		System16BDirtyCount[1] = 0;
-+	} else if (System16BDirtyCount[1]) {
-+		System16BUpdateDirtyTiles(1);
- 	}
- 	
- 	if (System16RecalcBgAltTileMap) {
- 		System16BCreateBgAltTileMaps();
- 		System16RecalcBgAltTileMap = 0;
-+		System16BDirtyCount[3] = 0;
-+	} else if (System16BDirtyCount[3]) {
-+		System16BUpdateDirtyTiles(3);
- 	}
- 	
- 	if (System16RecalcFgTileMap) {
- 		System16BCreateFgTileMaps();
- 		System16RecalcFgTileMap = 0;
-+		System16BDirtyCount[0] = 0;
-+	} else if (System16BDirtyCount[0]) {
-+		System16BUpdateDirtyTiles(0);
- 	}
- 	
- 	if (System16RecalcFgAltTileMap) {
- 		System16BCreateFgAltTileMaps();
- 		System16RecalcFgAltTileMap = 0;
-+		System16BDirtyCount[2] = 0;
-+	} else if (System16BDirtyCount[2]) {
-+		System16BUpdateDirtyTiles(2);
+-	if (System16RecalcBgTileMap) {
+-		System16BCreateBgTileMaps();
+-		System16RecalcBgTileMap = 0;
+-	}
+-	
+-	if (System16RecalcBgAltTileMap) {
+-		System16BCreateBgAltTileMaps();
+-		System16RecalcBgAltTileMap = 0;
+-	}
+-	
+-	if (System16RecalcFgTileMap) {
+-		System16BCreateFgTileMaps();
+-		System16RecalcFgTileMap = 0;
+-	}
+-	
+-	if (System16RecalcFgAltTileMap) {
+-		System16BCreateFgAltTileMaps();
+-		System16RecalcFgAltTileMap = 0;
++	{
++		INT32 Mask = (System16RecalcFgTileMap ? 1 : 0) | (System16RecalcBgTileMap ? 2 : 0) | (System16RecalcFgAltTileMap ? 4 : 0) | (System16RecalcBgAltTileMap ? 8 : 0);
++		INT32 Layer;
++
++		System16BBuildLayers(Mask);
++		System16RecalcFgTileMap = System16RecalcBgTileMap = 0;
++		System16RecalcFgAltTileMap = System16RecalcBgAltTileMap = 0;
++
++		for (Layer = 0; Layer < 4; Layer++) {
++			if (Mask & (1 << Layer)) System16BDirtyCount[Layer] = 0;
++			else if (System16BDirtyCount[Layer]) System16BUpdateDirtyTiles(Layer);
++		}
  	}
  }
  
-@@ -939,19 +1038,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+@@ -939,19 +1111,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -197,7 +453,7 @@ index 57feb6b..6c39826 100644
  	}	
  	
  	TileRam[Offset >> 1] = BURN_ENDIAN_SWAP_INT16(d);
-@@ -980,19 +1079,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
+@@ -980,19 +1152,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -221,7 +477,7 @@ index 57feb6b..6c39826 100644
  	}	
  	
  	System16TileRam[Offset] = d;
-@@ -5508,7 +5607,20 @@ INT32 System16BAltRender()
+@@ -5508,7 +5680,20 @@ INT32 System16BAltRender()
  	return System16BRender();
  }
  
@@ -242,7 +498,7 @@ index 57feb6b..6c39826 100644
  {
  	BurnTransferClear();
  
-@@ -5525,11 +5637,17 @@ INT32 System16BRender()
+@@ -5525,11 +5710,17 @@ INT32 System16BRender()
  	}
  	System16BUpdateTileValues();
  
