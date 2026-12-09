@@ -1,33 +1,43 @@
 diff --git a/src/burn/devices/thready.h b/src/burn/devices/thready.h
-index 3aad4a4..d852f8a 100644
+index 3aad4a4..768d9c6 100644
 --- a/src/burn/devices/thready.h
 +++ b/src/burn/devices/thready.h
-@@ -36,6 +36,18 @@
+@@ -36,6 +36,28 @@
  static inline void thready_sem_wait(sem_t *sem) { while (sem_wait(sem) != 0 && errno == EINTR) { } }
  #endif
  
-+#define THREADY_RTHREADS	6 // libretro-common rthreads (Wii U)
++#define THREADY_WIIU	6 // Cafe OS threads (coreinit)
 +
 +#if !defined(THREADY) && defined(WIIU)
-+#define THREADY THREADY_RTHREADS
-+#include <rthreads/rthreads.h>
-+// coreinit: the worker is moved off the caller's core, else both halves
-+// of a job queue on one core.
-+extern "C" void *OSGetCurrentThread(void);
-+extern "C" int OSSetThreadAffinity(void *thread, unsigned int affinity);
-+extern "C" unsigned int OSGetCoreId(void);
++#define THREADY THREADY_WIIU
++#include <stdlib.h>
++#include <malloc.h>
++// coreinit, declared here as the core is built without wut's headers
++struct ThreadyOSThread { UINT8 opaque[0x6a0]; } __attribute__((aligned(8)));
++struct ThreadyOSSemaphore { UINT8 opaque[0x20]; } __attribute__((aligned(8)));
++extern "C" {
++	int OSCreateThread(ThreadyOSThread *thread, int (*entry)(int, const char **), int argc, char *argv, void *stack, unsigned int stackSize, int priority, unsigned int attributes);
++	int OSResumeThread(ThreadyOSThread *thread);
++	int OSJoinThread(ThreadyOSThread *thread, int *result);
++	ThreadyOSThread *OSGetCurrentThread(void);
++	int OSGetThreadPriority(ThreadyOSThread *thread);
++	unsigned int OSGetCoreId(void);
++	void OSInitSemaphore(ThreadyOSSemaphore *semaphore, int count);
++	int OSWaitSemaphore(ThreadyOSSemaphore *semaphore);
++	int OSSignalSemaphore(ThreadyOSSemaphore *semaphore);
++}
 +#endif
 +
  #ifndef THREADY
  // system not windows and without pthreads
  #define THREADY THREADY_0THREAD
-@@ -685,6 +697,145 @@ static void *ThreadyProc(void *param) {
+@@ -685,6 +707,127 @@ static void *ThreadyProc(void *param) {
  #endif // THREADY_PTHREADAPL
  
  
-+#if (THREADY == THREADY_RTHREADS)
-+// rthreads has no semaphore: a lock, two conditions and two flags stand in
-+static void ThreadyProc(void*);
++#if (THREADY == THREADY_WIIU)
++#define THREADY_WIIU_STACK	(256 * 1024)
++static int ThreadyProc(int, const char **);
 +
 +struct threadystruct
 +{
@@ -35,12 +45,10 @@ index 3aad4a4..d852f8a 100644
 +	INT32 ok_to_thread;
 +	INT32 ok_to_wait;
 +	INT32 end_thread;
-+	INT32 go;
-+	INT32 done;
-+	slock_t *lock;
-+	scond_t *go_cond;
-+	scond_t *done_cond;
-+	sthread_t *our_thread;
++	ThreadyOSThread *our_thread;
++	UINT8 *our_stack;
++	ThreadyOSSemaphore our_semaphore;
++	ThreadyOSSemaphore our_done;
 +	void (*our_callback)();
 +	INT32 startup_frame;
 +
@@ -49,43 +57,47 @@ index 3aad4a4..d852f8a 100644
 +		ok_to_thread = 0;
 +		ok_to_wait = 0;
 +		end_thread = 0;
-+		go = 0;
-+		done = 0;
-+		our_thread = NULL;
 +
 +		our_callback = thread_callback;
 +
-+		lock = slock_new();
-+		go_cond = scond_new();
-+		done_cond = scond_new();
-+		if (lock && go_cond && done_cond)
-+			our_thread = sthread_create(ThreadyProc, this);
++		OSInitSemaphore(&our_semaphore, 0);
++		OSInitSemaphore(&our_done, 0);
++		our_thread = (ThreadyOSThread*)memalign(16, sizeof(ThreadyOSThread));
++		our_stack = (UINT8*)memalign(16, THREADY_WIIU_STACK);
 +
-+		if (our_thread) {
++		// core 0 (affinity bit 0): the caller runs on core 1, and core 2
++		// hung the console in PCSX's threaded GPU
++		if (our_thread && our_stack) {
++			memset(our_thread, 0, sizeof(ThreadyOSThread));
++			if (OSCreateThread(our_thread, ThreadyProc, 0, (char*)this,
++					our_stack + THREADY_WIIU_STACK, THREADY_WIIU_STACK,
++					OSGetThreadPriority(OSGetCurrentThread()), 1)) {
++				OSResumeThread(our_thread);
++				thready_ok = 1;
++				ok_to_thread = 1;
++			}
++		}
++
++		if (thready_ok) {
 +			bprintf(PRINT_IMPORTANT, _T("Thready: thread made, caller on core %d\n"), (INT32)OSGetCoreId());
-+			thready_ok = 1;
-+			ok_to_thread = 1;
 +		} else {
 +			bprintf(PRINT_IMPORTANT, _T("Thready: failure to create thread - falling back to single-thread mode!\n"));
-+			if (lock) slock_free(lock);
-+			if (go_cond) scond_free(go_cond);
-+			if (done_cond) scond_free(done_cond);
-+			lock = NULL;
-+			go_cond = done_cond = NULL;
++			free(our_thread);
++			free(our_stack);
++			our_thread = NULL;
++			our_stack = NULL;
 +		}
 +	}
 +
 +	void exit() {
 +		if (thready_ok) {
-+			slock_lock(lock);
 +			end_thread = 1;
-+			go = 1;
-+			scond_signal(go_cond);
-+			slock_unlock(lock);
-+			sthread_join(our_thread);
-+			slock_free(lock);
-+			scond_free(go_cond);
-+			scond_free(done_cond);
++			OSSignalSemaphore(&our_semaphore);
++			OSJoinThread(our_thread, NULL);
++			free(our_thread);
++			free(our_stack);
++			our_thread = NULL;
++			our_stack = NULL;
 +			thready_ok = 0;
 +		}
 +	}
@@ -113,10 +125,7 @@ index 3aad4a4..d852f8a 100644
 +			return;
 +		}
 +		if (thready_ok && ok_to_thread) {
-+			slock_lock(lock);
-+			go = 1;
-+			scond_signal(go_cond);
-+			slock_unlock(lock);
++			OSSignalSemaphore(&our_semaphore);
 +			ok_to_wait = 1;
 +		} else {
 +			our_callback();
@@ -124,11 +133,7 @@ index 3aad4a4..d852f8a 100644
 +	}
 +	void notify_wait() {
 +		if (ok_to_wait) {
-+			slock_lock(lock);
-+			while (!done)
-+				scond_wait(done_cond, lock);
-+			done = 0;
-+			slock_unlock(lock);
++			OSWaitSemaphore(&our_done);
 +			ok_to_wait = 0;
 +		}
 +	}
@@ -138,31 +143,18 @@ index 3aad4a4..d852f8a 100644
 +static threadystruct thready;
 +#endif
 +
-+static void ThreadyProc(void *param) {
-+	threadystruct *t = (threadystruct*)param;
-+	// core 0: the caller runs on core 1, and core 2 hung the console in PCSX
-+	OSSetThreadAffinity(OSGetCurrentThread(), 1);
++static int ThreadyProc(int, const char **argv) {
++	threadystruct *t = (threadystruct*)argv;
 +	bprintf(PRINT_IMPORTANT, _T("Thready: worker on core %d\n"), (INT32)OSGetCoreId());
 +	for (;;) {
-+		slock_lock(t->lock);
-+		while (!t->go)
-+			scond_wait(t->go_cond, t->lock);
-+		t->go = 0;
-+		if (t->end_thread) {
-+			slock_unlock(t->lock);
-+			return;
-+		}
-+		slock_unlock(t->lock);
-+
++		OSWaitSemaphore(&t->our_semaphore);
++		if (t->end_thread)
++			return 0;
 +		t->our_callback();
-+
-+		slock_lock(t->lock);
-+		t->done = 1;
-+		scond_signal(t->done_cond);
-+		slock_unlock(t->lock);
++		OSSignalSemaphore(&t->our_done);
 +	}
 +}
-+#endif // THREADY_RTHREADS
++#endif // THREADY_WIIU
 +
  #if (THREADY == THREADY_0THREAD)
  // this isn't great
