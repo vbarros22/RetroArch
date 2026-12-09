@@ -1,8 +1,8 @@
 diff --git a/src/burn/devices/thready.h b/src/burn/devices/thready.h
-index 3aad4a4..6e04d15 100644
+index 3aad4a4..d852f8a 100644
 --- a/src/burn/devices/thready.h
 +++ b/src/burn/devices/thready.h
-@@ -36,6 +36,13 @@
+@@ -36,6 +36,18 @@
  static inline void thready_sem_wait(sem_t *sem) { while (sem_wait(sem) != 0 && errno == EINTR) { } }
  #endif
  
@@ -11,12 +11,17 @@ index 3aad4a4..6e04d15 100644
 +#if !defined(THREADY) && defined(WIIU)
 +#define THREADY THREADY_RTHREADS
 +#include <rthreads/rthreads.h>
++// coreinit: the worker is moved off the caller's core, else both halves
++// of a job queue on one core.
++extern "C" void *OSGetCurrentThread(void);
++extern "C" int OSSetThreadAffinity(void *thread, unsigned int affinity);
++extern "C" unsigned int OSGetCoreId(void);
 +#endif
 +
  #ifndef THREADY
  // system not windows and without pthreads
  #define THREADY THREADY_0THREAD
-@@ -685,6 +692,142 @@ static void *ThreadyProc(void *param) {
+@@ -685,6 +697,145 @@ static void *ThreadyProc(void *param) {
  #endif // THREADY_PTHREADAPL
  
  
@@ -57,11 +62,11 @@ index 3aad4a4..6e04d15 100644
 +			our_thread = sthread_create(ThreadyProc, this);
 +
 +		if (our_thread) {
-+			bprintf(0, _T("Thready: we're gonna git 'r dun!\n"));
++			bprintf(PRINT_IMPORTANT, _T("Thready: thread made, caller on core %d\n"), (INT32)OSGetCoreId());
 +			thready_ok = 1;
 +			ok_to_thread = 1;
 +		} else {
-+			bprintf(0, _T("Thready: failure to create thread - falling back to single-thread mode!\n"));
++			bprintf(PRINT_IMPORTANT, _T("Thready: failure to create thread - falling back to single-thread mode!\n"));
 +			if (lock) slock_free(lock);
 +			if (go_cond) scond_free(go_cond);
 +			if (done_cond) scond_free(done_cond);
@@ -135,6 +140,9 @@ index 3aad4a4..6e04d15 100644
 +
 +static void ThreadyProc(void *param) {
 +	threadystruct *t = (threadystruct*)param;
++	// core 0: the caller runs on core 1, and core 2 hung the console in PCSX
++	OSSetThreadAffinity(OSGetCurrentThread(), 1);
++	bprintf(PRINT_IMPORTANT, _T("Thready: worker on core %d\n"), (INT32)OSGetCoreId());
 +	for (;;) {
 +		slock_lock(t->lock);
 +		while (!t->go)
