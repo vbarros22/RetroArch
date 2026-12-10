@@ -160,7 +160,7 @@ index 3aad4a4..768d9c6 100644
  // this isn't great
  struct threadystruct
 diff --git a/src/burn/drv/pgm/pgm_draw.cpp b/src/burn/drv/pgm/pgm_draw.cpp
-index 1a1ef5c..14442b7 100644
+index 1a1ef5c..399c687 100644
 --- a/src/burn/drv/pgm/pgm_draw.cpp
 +++ b/src/burn/drv/pgm/pgm_draw.cpp
 @@ -1,5 +1,10 @@
@@ -169,7 +169,7 @@ index 1a1ef5c..14442b7 100644
 +#include <features/features_cpu.h>
 +
 +// TEMP Wii U profile: parts of pgmDraw, averaged by pgmFrame's log
-+retro_time_t PgmDrawProf[6];
++retro_time_t PgmDrawProf[7];
 +#define PGM_PROF_MARK(n) do { retro_time_t t_ = cpu_features_get_time_usec(); PgmDrawProf[n] += t_ - pgm_prof_t; pgm_prof_t = t_; } while (0)
  
  /*
@@ -182,8 +182,32 @@ index 1a1ef5c..14442b7 100644
  	if (enable_blending) nPgmPalRecalc = 1; // force recalc.
  
  	if (nPgmPalRecalc) {
-@@ -1081,7 +1087,9 @@ INT32 pgmDraw()
+@@ -1059,6 +1065,7 @@ INT32 pgmDraw()
  		}
+ 		nPgmPalRecalc = 0;
+ 	}
++	PGM_PROF_MARK(6);
+ 	
+ 	INT32 nTemp = (OldCodeMode) ? 0x1200 : 0x2000;
+ 
+@@ -1073,15 +1080,20 @@ INT32 pgmDraw()
+ 	{
+ 		nTemp = (OldCodeMode) ? 0x0900 : 0x1000;
+ 
+-		for (INT32 i = 0; i < nScreenWidth * nScreenHeight; i++) {
+-			pTempDraw32[i]	= RamCurPal[nTemp];
+-			pTransDraw[i]	= nTemp;
+-			pTempScreen[i]	= 0;
+-			SpritePrio[i]	= 0xff;
++		// pTempDraw32 is only read when blending
++		INT32 nPixels = nScreenWidth * nScreenHeight;
++		if (enable_blending) {
++			UINT32 nCol = RamCurPal[nTemp];
++			for (INT32 i = 0; i < nPixels; i++) pTempDraw32[i] = nCol;
+ 		}
++		for (INT32 i = 0; i < nPixels; i++) pTransDraw[i] = nTemp;
++		memset(pTempScreen, 0, nPixels * sizeof(UINT16));
++		memset(SpritePrio, 0xff, nPixels);
  	}
  
 +	PGM_PROF_MARK(0);
@@ -192,7 +216,7 @@ index 1a1ef5c..14442b7 100644
  
  	if (nSpriteEnable & 1) copy_sprite_priority(1);
  
-@@ -1090,6 +1098,7 @@ INT32 pgmDraw()
+@@ -1090,6 +1102,7 @@ INT32 pgmDraw()
  #endif
  
  //	if ((pgm_video_control & 0x1000) == 0 && (nBurnLayer & 1)) draw_background();
@@ -200,7 +224,7 @@ index 1a1ef5c..14442b7 100644
  	if (nBurnLayer & 1) {
  		draw_background();
  #if 0
-@@ -1113,6 +1122,7 @@ INT32 pgmDraw()
+@@ -1113,6 +1126,7 @@ INT32 pgmDraw()
  #endif
  
  //	if ((pgm_video_control & 0x0800) == 0 && (nBurnLayer & 2)) draw_text();
@@ -208,7 +232,7 @@ index 1a1ef5c..14442b7 100644
  	if (nBurnLayer & 2) {
  		if (!OldCodeMode) {
  			if ((pgm_video_control & 0x0800) == 0)
-@@ -1120,11 +1130,13 @@ INT32 pgmDraw()
+@@ -1120,11 +1134,13 @@ INT32 pgmDraw()
  		} else {draw_text();}
  	}
  
@@ -223,7 +247,7 @@ index 1a1ef5c..14442b7 100644
  	return 0;
  }
 diff --git a/src/burn/drv/pgm/pgm_run.cpp b/src/burn/drv/pgm/pgm_run.cpp
-index bf74b85..1f7b71c 100644
+index bf74b85..f596621 100644
 --- a/src/burn/drv/pgm/pgm_run.cpp
 +++ b/src/burn/drv/pgm/pgm_run.cpp
 @@ -3,6 +3,12 @@
@@ -235,7 +259,7 @@ index bf74b85..1f7b71c 100644
 +// TEMP Wii U profile: per-second averages of the PGM frame's parts
 +static retro_time_t PgmProf[6];
 +static INT32 PgmProfFrames;
-+extern retro_time_t PgmDrawProf[6];
++extern retro_time_t PgmDrawProf[7];
  
  UINT8 PgmJoy1[8] = {0,0,0,0,0,0,0,0};
  UINT8 PgmJoy2[8] = {0,0,0,0,0,0,0,0};
@@ -286,8 +310,8 @@ index bf74b85..1f7b71c 100644
 +		bprintf(PRINT_IMPORTANT, _T("[PGM] avg us/frame: 68k %d, arm7 %d, z80+timers %d, sound %d, draw %d (arm7 %s, oldcode %d)\n"),
 +			(INT32)(PgmProf[0] / 60), (INT32)(PgmProf[1] / 60), (INT32)(PgmProf[2] / 60), (INT32)(PgmProf[3] / 60), (INT32)(PgmProf[4] / 60),
 +			nEnableArm7 ? _T("on") : _T("off"), (INT32)OldCodeMode);
-+		bprintf(PRINT_IMPORTANT, _T("[PGM] draw us/frame: clear %d, sprites %d, prio1+bg-copy %d, prio0 copy %d, text %d, transfer %d\n"),
-+			(INT32)(PgmDrawProf[0] / 60), (INT32)(PgmDrawProf[1] / 60), (INT32)(PgmDrawProf[2] / 60), (INT32)(PgmDrawProf[3] / 60), (INT32)(PgmDrawProf[4] / 60), (INT32)(PgmDrawProf[5] / 60));
++		bprintf(PRINT_IMPORTANT, _T("[PGM] draw us/frame: palette %d, clear %d, sprites %d, prio1+bg-copy %d, prio0 copy %d, text %d, transfer %d\n"),
++			(INT32)(PgmDrawProf[6] / 60), (INT32)(PgmDrawProf[0] / 60), (INT32)(PgmDrawProf[1] / 60), (INT32)(PgmDrawProf[2] / 60), (INT32)(PgmDrawProf[3] / 60), (INT32)(PgmDrawProf[4] / 60), (INT32)(PgmDrawProf[5] / 60));
 +		memset(PgmDrawProf, 0, sizeof(PgmDrawProf));
 +		memset(PgmProf, 0, sizeof(PgmProf));
 +		PgmProfFrames = 0;
