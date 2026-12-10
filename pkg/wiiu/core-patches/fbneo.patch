@@ -159,6 +159,77 @@ index 3aad4a4..768d9c6 100644
  #if (THREADY == THREADY_0THREAD)
  // this isn't great
  struct threadystruct
+diff --git a/src/burn/drv/pgm/pgm_draw.cpp b/src/burn/drv/pgm/pgm_draw.cpp
+index 1a1ef5c..0faba16 100644
+--- a/src/burn/drv/pgm/pgm_draw.cpp
++++ b/src/burn/drv/pgm/pgm_draw.cpp
+@@ -1,5 +1,15 @@
+ #include "pgm.h"
+ #include "pgm_sprite.h"
++#include "thready.h"
++
++// Sprites are drawn on thready (where there is one) while the background
++// is drawn here: they write separate buffers, merged after.
++static INT32 PgmThreadsOn = 0;
++static void pgm_drawsprites();
++static void PgmSpriteJob()
++{
++	pgm_drawsprites();
++}
+ 
+ /*
+ 	Video flag notes (b0e000 writes)
+@@ -1081,6 +1091,30 @@ INT32 pgmDraw()
+ 		}
+ 	}
+ 
++	if (!enable_blending) {
++		// Same result as sprites under (prio 1), background, sprites over
++		// (prio 0): the background never writes the fill colour, so a fill
++		// pixel is one it left uncovered.
++		INT32 copy1 = nSpriteEnable & 1;
++		INT32 copy0 = (nBurnLayer & 2) && (OldCodeMode || (pgm_video_control & 0x2000) == 0);
++		UINT16 nFill = nTemp;
++
++		if (!PgmThreadsOn) {
++			thready.init(PgmSpriteJob);
++			PgmThreadsOn = 1;
++		}
++		thready.notify();		/* (draws the sprites right here if the thread couldn't be made) */
++		if (nBurnLayer & 1) draw_background();
++		thready.notify_wait();
++
++		for (INT32 i = 0; i < nScreenWidth * nScreenHeight; i++) {
++			if (copy0 && SpritePrio[i] == 0) {
++				pTransDraw[i] = pTempScreen[i];
++			} else if (copy1 && SpritePrio[i] == 1 && pTransDraw[i] == nFill) {
++				pTransDraw[i] = pTempScreen[i];
++			}
++		}
++	} else {
+ 	pgm_drawsprites();
+ 
+ 	if (nSpriteEnable & 1) copy_sprite_priority(1);
+@@ -1107,6 +1141,7 @@ INT32 pgmDraw()
+ 				copy_sprite_priority(0);
+ 		} else {copy_sprite_priority(0);}
+ 	}
++	}
+ 
+ #ifdef DRAW_SPRITE_NUMBER
+ 	pgm_drawsprites_fonts(0);
+@@ -1262,6 +1297,11 @@ void pgmInitDraw() // preprocess some things...
+ 
+ void pgmExitDraw()
+ {
++	if (PgmThreadsOn) {
++		thready.exit();
++		PgmThreadsOn = 0;
++	}
++
+ 	nTileMask = 0;
+ 
+ 	BurnFree (pTempDraw32);
 diff --git a/src/burn/drv/pgm/pgm_run.cpp b/src/burn/drv/pgm/pgm_run.cpp
 index bf74b85..927bb6d 100644
 --- a/src/burn/drv/pgm/pgm_run.cpp
