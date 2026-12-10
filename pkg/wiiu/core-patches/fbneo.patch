@@ -159,6 +159,76 @@ index 3aad4a4..768d9c6 100644
  #if (THREADY == THREADY_0THREAD)
  // this isn't great
  struct threadystruct
+diff --git a/src/burn/drv/pgm/pgm_run.cpp b/src/burn/drv/pgm/pgm_run.cpp
+index bf74b85..927bb6d 100644
+--- a/src/burn/drv/pgm/pgm_run.cpp
++++ b/src/burn/drv/pgm/pgm_run.cpp
+@@ -3,6 +3,11 @@
+ #include "v3021.h"
+ #include "ics2115.h"
+ #include "timer.h"
++#include <features/features_cpu.h>
++
++// TEMP Wii U profile: per-second averages of the PGM frame's parts
++static retro_time_t PgmProf[6];
++static INT32 PgmProfFrames;
+ 
+ UINT8 PgmJoy1[8] = {0,0,0,0,0,0,0,0};
+ UINT8 PgmJoy2[8] = {0,0,0,0,0,0,0,0};
+@@ -1171,14 +1176,26 @@ INT32 pgmFrame()
+ 			}
+ 			if (i == 218 && !nPGMDisableIRQ4) SekSetIRQLine(4, CPU_IRQSTATUS_AUTO); // verified on Dragon World II cart - Cart-controlled! 
+ 
++			{
++				retro_time_t t0 = cpu_features_get_time_usec();
+ 			CPU_RUN(0, Sek);
++				retro_time_t t1 = cpu_features_get_time_usec();
+ 		//	CPU_IDLE_SYNCINT(1, Zet); // sync'd on reads and writes and at the end of the frame
+ 			if (nEnableArm7) CPU_RUN_SYNCINT(2, Arm7);
++				PgmProf[0] += t1 - t0;
++				PgmProf[1] += cpu_features_get_time_usec() - t1;
++			}
+ 		}
+ 	}
+ 
++	{
++		retro_time_t t0 = cpu_features_get_time_usec();
+ 	BurnTimerEndFrame(nCyclesTotal[1]);
++		retro_time_t t1 = cpu_features_get_time_usec();
+ 	ics2115_update(nBurnSoundLen);
++		PgmProf[2] += t1 - t0;
++		PgmProf[3] += cpu_features_get_time_usec() - t1;
++	}
+ 
+ 	nCyclesDone[0]			= SekTotalCycles() - nCyclesTotal[0];
+ 	nCyclesDone[1]			= ZetTotalCycles() - nCyclesTotal[1];
+@@ -1192,13 +1209,25 @@ INT32 pgmFrame()
+ 	ZetClose();
+ 	SekClose();
+ 
++	{
++		retro_time_t t0 = cpu_features_get_time_usec();
+ 	if (pBurnDraw) {
+ 		BurnDrvRedraw();
+ 	}
++		PgmProf[4] += cpu_features_get_time_usec() - t0;
++	}
+ 
+ 	if (OldCodeMode)
+ 		memcpy(PGMSprBuf, PGM68KRAM /* Sprite RAM 0-bff */, 0xa00); // buffer sprites
+-	
++
++	if (++PgmProfFrames >= 60) {
++		bprintf(PRINT_IMPORTANT, _T("[PGM] avg us/frame: 68k %d, arm7 %d, z80+timers %d, sound %d, draw %d (arm7 %s, oldcode %d)\n"),
++			(INT32)(PgmProf[0] / 60), (INT32)(PgmProf[1] / 60), (INT32)(PgmProf[2] / 60), (INT32)(PgmProf[3] / 60), (INT32)(PgmProf[4] / 60),
++			nEnableArm7 ? _T("on") : _T("off"), (INT32)OldCodeMode);
++		memset(PgmProf, 0, sizeof(PgmProf));
++		PgmProfFrames = 0;
++	}
++
+ 	return 0;
+ }
+ 
 diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
 index 57feb6b..70a6f55 100644
 --- a/src/burn/drv/sega/sys16_gfx.cpp
