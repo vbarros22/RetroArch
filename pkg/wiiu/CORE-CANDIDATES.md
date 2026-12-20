@@ -49,6 +49,14 @@ Games and engines
 - virtualjaguar (Atari Jaguar): likely slow in many games
 - desmume2015 (Nintendo DS): its JIT is x86/ARM only, so interpreter on PPC; big project
 - yabause (Saturn): too heavy in software, maybe a few 2D games
+- bennugd (BennuGD games, e.g. Streets of Rage Remake):
+  https://github.com/diekleinekuh/BennuGD_libretro. Already builds as a
+  static core linked into RetroArch for Switch, so the Wii U model fits.
+  To do: CMake for devkitPPC/wut; core/include/arrange.h only detects
+  PowerPC by Apple macros, add __BIG_ENDIAN__ so .dcb files load right;
+  avoid its own zlib/libpng/libressl clashing with RetroArch's; check
+  endianness in the graphics/sound modules; SorR may be heavy (software
+  rendering).
 
 ## 3. Not possible in this RetroArch
 
