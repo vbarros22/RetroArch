@@ -483,7 +483,11 @@ int main(int argc, char** argv)
             SYSLaunchMenu();
             /* Core switch puts us here, we're good to release */
          else if (os_status == PROCUI_STATUS_RELEASE_FOREGROUND)
+         {
+            WHBLogPrintf("[exit] DrawDoneRelease"); /* TEMP */
             ProcUIDrawDoneRelease();
+            WHBLogPrintf("[exit] DrawDoneRelease returned"); /* TEMP */
+         }
          else
             DEBUG_LINE(); /* BUG */
       }
@@ -539,6 +543,7 @@ static uint32_t proc_acquired(void* param)
 static uint32_t proc_release(void* param)
 {
    (void)param;
+   WHBLogPrintf("[exit] release callback"); /* TEMP */
    deinit_os_exceptions();
    return 0;
 }
