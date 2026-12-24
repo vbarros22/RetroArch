@@ -2538,7 +2538,22 @@ static void gx2_update_uniform_block(wiiu_video_t *wiiu,
    GX2Invalidate(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK, ubo, size);
 }
 
+extern volatile uint32_t wiiu_crumb; /* TEMP */
+static bool gx2_frame_impl(void *data, const void *frame,
+      unsigned dims, uint64_t frame_count,
+      unsigned pitch, const char *msg, video_frame_info_t *video_info);
 static bool gx2_frame(void *data, const void *frame,
+      unsigned dims, uint64_t frame_count,
+      unsigned pitch, const char *msg, video_frame_info_t *video_info)
+{
+   bool r;
+   wiiu_crumb = 30;
+   r = gx2_frame_impl(data, frame, dims, frame_count, pitch, msg, video_info);
+   wiiu_crumb = 31;
+   return r;
+}
+
+static bool gx2_frame_impl(void *data, const void *frame,
       unsigned dims, uint64_t frame_count,
       unsigned pitch, const char *msg, video_frame_info_t *video_info)
 {
@@ -2577,14 +2592,18 @@ static bool gx2_frame(void *data, const void *frame,
 
       if (wiiu->last_vsync >= last_vsync)
       {
+         wiiu_crumb = 32;
          GX2WaitForVsync();
+         wiiu_crumb = 33;
          wiiu->last_vsync = last_vsync + OSMillisecondsToTicks(17);
       }
       else
          wiiu->last_vsync = last_vsync;
    }
 
+   wiiu_crumb = 34;
    GX2WaitForFlip();
+   wiiu_crumb = 35;
 
    if (!width || !height)
       return true;
@@ -2943,13 +2962,16 @@ static bool gx2_frame(void *data, const void *frame,
 
    if (wiiu->menu.enable)
       GX2DrawDone();
+   wiiu_crumb = 36;
 
    GX2CopyColorBufferToScanBuffer(wiiu->views.split
          ? &wiiu->views.drc : &wiiu->color_buffer, GX2_SCAN_TARGET_DRC);
    GX2CopyColorBufferToScanBuffer(&wiiu->color_buffer, GX2_SCAN_TARGET_TV);
 
    GX2SwapScanBuffers();
+   wiiu_crumb = 37;
    GX2Flush();
+   wiiu_crumb = 38;
 
    return true;
 }
