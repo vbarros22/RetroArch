@@ -2559,6 +2559,18 @@ static bool gx2_frame(void *data, const void *frame,
 
    /* A frame the core skipped for audio leaves the last one shown and
     * takes no vsync, so the skip refills the audio buffer. */
+   { /* TEMP: count dupes between frames */
+      static unsigned dupes;
+      if (!frame)
+         dupes++;
+      else
+      {
+         if (dupes > 20)
+            RARCH_LOG("[gx2dupe] %u dupes, then %s\n", dupes,
+                  gx2_lent_frame_matches(frame, width, height, pitch) ? "lent" : "copy");
+         dupes = 0;
+      }
+   }
    if (     !frame
 #ifdef HAVE_MENU
          && !menu_is_alive
@@ -2653,6 +2665,20 @@ static bool gx2_frame(void *data, const void *frame,
                     wiiu->texture.surface.imageSize);
 
       gx2_set_tex_coords(wiiu->v, &wiiu->texture, 0, 0, width, height, wiiu->rotation);
+      { /* TEMP: copied frame log */
+         static int nlog;
+         if (nlog < 400 && width != 256)
+         {
+            const uint16_t *t = (const uint16_t*)wiiu->texture.surface.image;
+            unsigned k, sum = 0;
+            for (k = 0; k < height; k += 16)
+               sum += t[k * wiiu->texture.surface.pitch + width / 2];
+            nlog++;
+            RARCH_LOG("[gx2copy] %ux%u pitch=%u tex=%ux%u p%u sum=%x\n", width, height,
+                  (unsigned)pitch, wiiu->texture.surface.width,
+                  wiiu->texture.surface.height, wiiu->texture.surface.pitch, sum);
+         }
+      }
    }
 
    if (views)
