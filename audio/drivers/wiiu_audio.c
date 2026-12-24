@@ -78,9 +78,7 @@ typedef struct
 #define AX_AUDIO_MAX_FREE(ax)       ((ax)->count - (AX_AUDIO_SAMPLE_COUNT * 2))
 /* Bound on a wait for the frame callback to free room: one wait, in
  * microseconds, and how many before the caller gets the pass back. */
-/* The frame callback signals frame_event every 3 ms whether the voice
- * runs or not, so a plain wait always returns. No timed wait: TEMP test,
- * NFS III froze core 1 (alarms stopped) inside OSWaitEventWithTimeout. */
+#define AX_AUDIO_WAIT_US     100000
 #define AX_AUDIO_WAIT_LAPS   8
 #define AX_AUDIO_RATE               48000
 
@@ -341,7 +339,8 @@ static ssize_t ax_audio_write_impl(void* data, const void* buf, size_t len)
       while (AXIsMultiVoiceRunning(ax->mvoice) && (count_avail < count))
       {
          WIIU_CRUMB(22);
-         OSWaitEvent(&ax->frame_event);
+         OSWaitEventWithTimeout(&ax->frame_event,
+               (OSTime)OSMicrosecondsToTicks(AX_AUDIO_WAIT_US));
          WIIU_CRUMB(23);
          written     = ax_audio_written(ax);
          count_avail = (written > AX_AUDIO_MAX_FREE(ax) ? 0 : (AX_AUDIO_MAX_FREE(ax) - written));
@@ -471,7 +470,8 @@ static size_t ax_audio_wait_writable(void* data, size_t len)
       /* Timed and capped: a callback that has stopped hands the pass
        * back as no space coming from this call. */
       WIIU_CRUMB(24);
-      OSWaitEvent(&ax->frame_event);
+      OSWaitEventWithTimeout(&ax->frame_event,
+            (OSTime)OSMicrosecondsToTicks(AX_AUDIO_WAIT_US));
       WIIU_CRUMB(25);
       if (--laps < 0)
          break;
