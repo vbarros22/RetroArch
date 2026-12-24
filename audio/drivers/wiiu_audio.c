@@ -95,15 +95,10 @@ static uint32_t ax_audio_written(ax_audio_t *ax)
    return (uint32_t)retro_atomic_load_acquire_int(&ax->written);
 }
 
-/* TEMP: breadcrumbs read by the PCSX watchdog on a freeze */
-volatile uint32_t wiiu_crumb, wiiu_crumb_ax;
-#define WIIU_CRUMB(n) (wiiu_crumb = (n))
-
 static volatile ax_audio_t *wiiu_cb_ax = NULL;
 void wiiu_ax_callback(void)
 {
    ax_audio_t *ax = NULL;
-   wiiu_crumb_ax++;
    /*possibly called before unregister */
    if (!wiiu_cb_ax)
       return;
@@ -294,17 +289,7 @@ static bool ax_audio_start(void* data, bool is_shutdown)
    return true;
 }
 
-static ssize_t ax_audio_write_impl(void* data, const void* buf, size_t len);
 static ssize_t ax_audio_write(void* data, const void* buf, size_t len)
-{
-   ssize_t r;
-   WIIU_CRUMB(20);
-   r = ax_audio_write_impl(data, buf, len);
-   WIIU_CRUMB(21);
-   return r;
-}
-
-static ssize_t ax_audio_write_impl(void* data, const void* buf, size_t len)
 {
    size_t count_avail  = 0;
    ax_audio_t *ax      = (ax_audio_t*)data;
@@ -340,9 +325,7 @@ static ssize_t ax_audio_write_impl(void* data, const void* buf, size_t len)
       int laps = AX_AUDIO_WAIT_LAPS;
       while (AXIsMultiVoiceRunning(ax->mvoice) && (count_avail < count))
       {
-         WIIU_CRUMB(22);
          OSWaitEvent(&ax->frame_event);
-         WIIU_CRUMB(23);
          written     = ax_audio_written(ax);
          count_avail = (written > AX_AUDIO_MAX_FREE(ax) ? 0 : (AX_AUDIO_MAX_FREE(ax) - written));
          if (--laps < 0)
@@ -470,9 +453,7 @@ static size_t ax_audio_wait_writable(void* data, size_t len)
       }
       /* Timed and capped: a callback that has stopped hands the pass
        * back as no space coming from this call. */
-      WIIU_CRUMB(24);
       OSWaitEvent(&ax->frame_event);
-      WIIU_CRUMB(25);
       if (--laps < 0)
          break;
    }
