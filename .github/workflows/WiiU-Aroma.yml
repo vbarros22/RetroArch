@@ -43,7 +43,7 @@ jobs:
       matrix:
         include:
           # Tested on hardware
-          - { name: fceumm,           repo: libretro/libretro-fceumm,            branch: master,     dir: . }
+          - { name: fceumm,           repo: libretro/libretro-fceumm,            branch: master,     dir: ., ref: fb919fb6fa881aaa6279b765d480220579e5c606 }
           - { name: snes9x,           repo: libretro/snes9x,                     branch: master,     dir: libretro }
           - { name: pcsx_rearmed,     repo: vbarros22/pcsx_rearmed,              branch: wiiu-aroma, dir: . }
           # New in 0.2 (need testing on hardware)
@@ -87,7 +87,7 @@ jobs:
           - { name: gpsp,                repo: libretro/gpsp,                           branch: master,     dir: . }
           - { name: gearsystem,          repo: drhelius/Gearsystem,                     branch: master,     dir: platforms/libretro, args: 'CC=powerpc-eabi-gcc CXX=powerpc-eabi-g++ AR=powerpc-eabi-ar' }
           - { name: gearcoleco,          repo: drhelius/Gearcoleco,                     branch: main,       dir: platforms/libretro, args: 'CC=powerpc-eabi-gcc CXX=powerpc-eabi-g++ AR=powerpc-eabi-ar' }
-          - { name: quicknes,            repo: libretro/QuickNES_Core,                  branch: master,     dir: . }
+          - { name: quicknes,            repo: libretro/QuickNES_Core,                  branch: master,     dir: ., ref: 26bb785c9deddb66a17717b21bb4e328f03ade32 }
           # snes9x2002: audio is wrong on big-endian; Snes9x 2005 Plus covers it
           # - { name: snes9x2002,          repo: libretro/snes9x2002,                     branch: master,     dir: . }
           # snes9x2005: audio is wrong on big-endian; Snes9x 2005 Plus covers it
@@ -135,7 +135,7 @@ jobs:
           # - { name: puae,                repo: libretro/libretro-uae,                   branch: master,     dir: . }
           - { name: quasi88,             repo: libretro/quasi88-libretro,               branch: master,     dir: . }
           - { name: x1,                  repo: libretro/xmil-libretro,                  branch: master,     dir: libretro }
-          - { name: theodore,            repo: Zlika/theodore,                          branch: master,     dir: . }
+          - { name: theodore,            repo: Zlika/theodore,                          branch: master,     dir: ., ref: 4d469ce0f71ee046ceb78cdbf8e9f18364aaa918 }
           - { name: vice_x64,            repo: libretro/vice-libretro,                  branch: master,     dir: ., args: 'EMUTYPE=x64', cflags: '-std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion' }
           - { name: vice_x128,           repo: libretro/vice-libretro,                  branch: master,     dir: ., args: 'EMUTYPE=x128', cflags: '-std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion' }
           - { name: vice_xplus4,         repo: libretro/vice-libretro,                  branch: master,     dir: ., args: 'EMUTYPE=xplus4', cflags: '-std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion' }
@@ -145,7 +145,7 @@ jobs:
           # - { name: dosbox_pure,         repo: schellingb/dosbox-pure,                  branch: main,       dir: . }
           # scummvm: the libretro fork does not build this way; needs its own setup
           # - { name: scummvm,             repo: libretro/scummvm,                        branch: master,     dir: . }
-          - { name: tyrquake,            repo: libretro/tyrquake,                       branch: master,     dir: . }
+          - { name: tyrquake,            repo: libretro/tyrquake,                       branch: master,     dir: ., ref: 67db338ff4d27fdbcead61d4e54938d758ae62cb }
           - { name: vitaquake2,          repo: libretro/vitaquake2,                     branch: libretro,   dir: ., cflags: '-std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion' }
           - { name: cannonball,          repo: libretro/cannonball,                     branch: master,     dir: . }
           - { name: reminiscence,        repo: libretro/REminiscence,                   branch: master,     dir: . }
