@@ -160,37 +160,10 @@ index 3aad4a4..768d9c6 100644
  // this isn't great
  struct threadystruct
 diff --git a/src/burn/drv/pgm/pgm_draw.cpp b/src/burn/drv/pgm/pgm_draw.cpp
-index 1a1ef5c..399c687 100644
+index 1a1ef5c..d099bb5 100644
 --- a/src/burn/drv/pgm/pgm_draw.cpp
 +++ b/src/burn/drv/pgm/pgm_draw.cpp
-@@ -1,5 +1,10 @@
- #include "pgm.h"
- #include "pgm_sprite.h"
-+#include <features/features_cpu.h>
-+
-+// TEMP Wii U profile: parts of pgmDraw, averaged by pgmFrame's log
-+retro_time_t PgmDrawProf[7];
-+#define PGM_PROF_MARK(n) do { retro_time_t t_ = cpu_features_get_time_usec(); PgmDrawProf[n] += t_ - pgm_prof_t; pgm_prof_t = t_; } while (0)
- 
- /*
- 	Video flag notes (b0e000 writes)
-@@ -1051,6 +1056,7 @@ static void pgmBlendCopy()
- 
- INT32 pgmDraw()
- {
-+	retro_time_t pgm_prof_t = cpu_features_get_time_usec();
- 	if (enable_blending) nPgmPalRecalc = 1; // force recalc.
- 
- 	if (nPgmPalRecalc) {
-@@ -1059,6 +1065,7 @@ INT32 pgmDraw()
- 		}
- 		nPgmPalRecalc = 0;
- 	}
-+	PGM_PROF_MARK(6);
- 	
- 	INT32 nTemp = (OldCodeMode) ? 0x1200 : 0x2000;
- 
-@@ -1073,15 +1080,20 @@ INT32 pgmDraw()
+@@ -1073,12 +1073,15 @@ INT32 pgmDraw()
  	{
  		nTemp = (OldCodeMode) ? 0x0900 : 0x1000;
  
@@ -210,132 +183,12 @@ index 1a1ef5c..399c687 100644
 +		memset(SpritePrio, 0xff, nPixels);
  	}
  
-+	PGM_PROF_MARK(0);
  	pgm_drawsprites();
-+	PGM_PROF_MARK(1);
- 
- 	if (nSpriteEnable & 1) copy_sprite_priority(1);
- 
-@@ -1090,6 +1102,7 @@ INT32 pgmDraw()
- #endif
- 
- //	if ((pgm_video_control & 0x1000) == 0 && (nBurnLayer & 1)) draw_background();
-+	PGM_PROF_MARK(2);
- 	if (nBurnLayer & 1) {
- 		draw_background();
- #if 0
-@@ -1113,6 +1126,7 @@ INT32 pgmDraw()
- #endif
- 
- //	if ((pgm_video_control & 0x0800) == 0 && (nBurnLayer & 2)) draw_text();
-+	PGM_PROF_MARK(3);
- 	if (nBurnLayer & 2) {
- 		if (!OldCodeMode) {
- 			if ((pgm_video_control & 0x0800) == 0)
-@@ -1120,11 +1134,13 @@ INT32 pgmDraw()
- 		} else {draw_text();}
- 	}
- 
-+	PGM_PROF_MARK(4);
- 	if (enable_blending) {
- 		pgmBlendCopy();
- 	} else {
- 		BurnTransferCopy(RamCurPal);
- 	}
-+	PGM_PROF_MARK(5);
- 
- 	return 0;
- }
-diff --git a/src/burn/drv/pgm/pgm_run.cpp b/src/burn/drv/pgm/pgm_run.cpp
-index bf74b85..f596621 100644
---- a/src/burn/drv/pgm/pgm_run.cpp
-+++ b/src/burn/drv/pgm/pgm_run.cpp
-@@ -3,6 +3,12 @@
- #include "v3021.h"
- #include "ics2115.h"
- #include "timer.h"
-+#include <features/features_cpu.h>
-+
-+// TEMP Wii U profile: per-second averages of the PGM frame's parts
-+static retro_time_t PgmProf[6];
-+static INT32 PgmProfFrames;
-+extern retro_time_t PgmDrawProf[7];
- 
- UINT8 PgmJoy1[8] = {0,0,0,0,0,0,0,0};
- UINT8 PgmJoy2[8] = {0,0,0,0,0,0,0,0};
-@@ -1171,14 +1177,26 @@ INT32 pgmFrame()
- 			}
- 			if (i == 218 && !nPGMDisableIRQ4) SekSetIRQLine(4, CPU_IRQSTATUS_AUTO); // verified on Dragon World II cart - Cart-controlled! 
- 
-+			{
-+				retro_time_t t0 = cpu_features_get_time_usec();
- 			CPU_RUN(0, Sek);
-+				retro_time_t t1 = cpu_features_get_time_usec();
- 		//	CPU_IDLE_SYNCINT(1, Zet); // sync'd on reads and writes and at the end of the frame
- 			if (nEnableArm7) CPU_RUN_SYNCINT(2, Arm7);
-+				PgmProf[0] += t1 - t0;
-+				PgmProf[1] += cpu_features_get_time_usec() - t1;
-+			}
- 		}
- 	}
- 
-+	{
-+		retro_time_t t0 = cpu_features_get_time_usec();
- 	BurnTimerEndFrame(nCyclesTotal[1]);
-+		retro_time_t t1 = cpu_features_get_time_usec();
- 	ics2115_update(nBurnSoundLen);
-+		PgmProf[2] += t1 - t0;
-+		PgmProf[3] += cpu_features_get_time_usec() - t1;
-+	}
- 
- 	nCyclesDone[0]			= SekTotalCycles() - nCyclesTotal[0];
- 	nCyclesDone[1]			= ZetTotalCycles() - nCyclesTotal[1];
-@@ -1192,13 +1210,28 @@ INT32 pgmFrame()
- 	ZetClose();
- 	SekClose();
- 
-+	{
-+		retro_time_t t0 = cpu_features_get_time_usec();
- 	if (pBurnDraw) {
- 		BurnDrvRedraw();
- 	}
-+		PgmProf[4] += cpu_features_get_time_usec() - t0;
-+	}
- 
- 	if (OldCodeMode)
- 		memcpy(PGMSprBuf, PGM68KRAM /* Sprite RAM 0-bff */, 0xa00); // buffer sprites
--	
-+
-+	if (++PgmProfFrames >= 60) {
-+		bprintf(PRINT_IMPORTANT, _T("[PGM] avg us/frame: 68k %d, arm7 %d, z80+timers %d, sound %d, draw %d (arm7 %s, oldcode %d)\n"),
-+			(INT32)(PgmProf[0] / 60), (INT32)(PgmProf[1] / 60), (INT32)(PgmProf[2] / 60), (INT32)(PgmProf[3] / 60), (INT32)(PgmProf[4] / 60),
-+			nEnableArm7 ? _T("on") : _T("off"), (INT32)OldCodeMode);
-+		bprintf(PRINT_IMPORTANT, _T("[PGM] draw us/frame: palette %d, clear %d, sprites %d, prio1+bg-copy %d, prio0 copy %d, text %d, transfer %d\n"),
-+			(INT32)(PgmDrawProf[6] / 60), (INT32)(PgmDrawProf[0] / 60), (INT32)(PgmDrawProf[1] / 60), (INT32)(PgmDrawProf[2] / 60), (INT32)(PgmDrawProf[3] / 60), (INT32)(PgmDrawProf[4] / 60), (INT32)(PgmDrawProf[5] / 60));
-+		memset(PgmDrawProf, 0, sizeof(PgmDrawProf));
-+		memset(PgmProf, 0, sizeof(PgmProf));
-+		PgmProfFrames = 0;
-+	}
-+
- 	return 0;
- }
- 
 diff --git a/src/burn/drv/sega/sys16_gfx.cpp b/src/burn/drv/sega/sys16_gfx.cpp
-index 57feb6b..70a6f55 100644
+index 57feb6b..679db28 100644
 --- a/src/burn/drv/sega/sys16_gfx.cpp
 +++ b/src/burn/drv/sega/sys16_gfx.cpp
-@@ -1,5 +1,10 @@
- #include "sys16.h"
- #include "thready.h"
-+#include <features/features_cpu.h>
-+
-+// TEMP Wii U profile: filled by System16BRender, logged by System16BFrame
-+retro_time_t Sys16ProfRender, Sys16ProfTiles;
-+INT32 Sys16ProfFull, Sys16ProfDirty[4];
- 
- INT32 System16SpriteBanks[16];
- INT32 System16TileBanks[8];
-@@ -61,6 +66,56 @@ static UINT8 System16PaletteHilight[32];
+@@ -61,6 +61,56 @@ static UINT8 System16PaletteHilight[32];
  
  static INT32 AltModeKludge = 0; // a couple System 16B games have slightly different rendering (dunkshot, timescan)
  
@@ -392,7 +245,7 @@ index 57feb6b..70a6f55 100644
  /*====================================================
  Scan Function
  ====================================================*/
-@@ -199,6 +254,26 @@ static void RenderTile_Mask(UINT16* pDestDraw, INT32 nTileNumber, INT32 StartX,
+@@ -199,6 +249,26 @@ static void RenderTile_Mask(UINT16* pDestDraw, INT32 nTileNumber, INT32 StartX,
  #undef PLOTPIXEL
  #undef PLOTPIXEL_MASK
  
@@ -419,7 +272,7 @@ index 57feb6b..70a6f55 100644
  void System16ATileMapsInit(INT32 bOpaque)
  {
  	if (bOpaque) {
-@@ -231,10 +306,21 @@ void System16BTileMapsInit(INT32 bOpaque)
+@@ -231,10 +301,21 @@ void System16BTileMapsInit(INT32 bOpaque)
  	pSys16FgAltTileMapPri1 = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
  
  	pSpriteBitmap = (UINT16*)BurnMalloc(1024 * 512 * sizeof(UINT16));
@@ -441,7 +294,7 @@ index 57feb6b..70a6f55 100644
  	BurnFree(pSys16BgTileMapOpaque);
  	BurnFree(pSys16BgAltTileMapOpaque);
  	BurnFree(pSys16BgTileMapPri0);
-@@ -784,44 +870,416 @@ static void System16ACreateTileMaps()
+@@ -784,44 +865,412 @@ static void System16ACreateTileMaps()
  	}
  }
  
@@ -648,9 +501,7 @@ index 57feb6b..70a6f55 100644
 +	}
 +
 +	// queued tiles of pages already drawn, shown or not
-+	Sys16ProfDirty[0] = 0;
 +	for (Page = 0; Page < 16; Page++) {
-+		Sys16ProfDirty[0] += System16BPageDirtyCount[Page];
 +		for (n = 0; n < System16BPageDirtyCount[Page]; n++) {
 +			System16BCacheDrawTile(System16BPageDirty[Page][n], 1);
 +		}
@@ -660,8 +511,6 @@ index 57feb6b..70a6f55 100644
 +	System16RecalcFgTileMap = System16RecalcBgTileMap = 0;
 +	System16RecalcFgAltTileMap = System16RecalcBgAltTileMap = 0;
 +	memset(System16BDirtyCount, 0, sizeof(System16BDirtyCount));
-+
-+	Sys16ProfFull = System16BBuildPageCount;
 +}
 +
 +static void System16BBuildPart(INT32 part)
@@ -883,7 +732,7 @@ index 57feb6b..70a6f55 100644
  	}
  }
  
-@@ -829,6 +1287,13 @@ static void System16BAltCreateTileMaps()
+@@ -829,6 +1278,13 @@ static void System16BAltCreateTileMaps()
  {
  	UINT16 *TextRam = (UINT16*)System16TextRam;
  	INT32 i;
@@ -897,7 +746,7 @@ index 57feb6b..70a6f55 100644
  	
  	// Check if we need the alt tilemaps
  	if (System16RecalcFgAltTileMap) {
-@@ -917,6 +1382,8 @@ void System16ATileByteWrite(UINT32 Offset, UINT8 d)
+@@ -917,6 +1373,8 @@ void System16ATileByteWrite(UINT32 Offset, UINT8 d)
  void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  {
  	UINT16 *TileRam = (UINT16*)System16TileRam;
@@ -906,7 +755,7 @@ index 57feb6b..70a6f55 100644
  	
  	UINT32 FgPage1Addr = (((System16Page[0] >> 0) & 0xf) * (32 * 64)) << 1;
  	UINT32 FgPage2Addr = (((System16Page[0] >> 4) & 0xf) * (32 * 64)) << 1;
-@@ -939,19 +1406,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+@@ -939,19 +1397,19 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -930,7 +779,7 @@ index 57feb6b..70a6f55 100644
  	}	
  	
  	TileRam[Offset >> 1] = BURN_ENDIAN_SWAP_INT16(d);
-@@ -959,6 +1426,8 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
+@@ -959,6 +1417,8 @@ void System16BTileWordWrite(UINT32 Offset, UINT16 d)
  
  void System16BTileByteWrite(UINT32 Offset, UINT8 d)
  {
@@ -939,7 +788,7 @@ index 57feb6b..70a6f55 100644
  	UINT32 FgPage1Addr = (((System16Page[0] >> 0) & 0xf) * (32 * 64)) << 1;
  	UINT32 FgPage2Addr = (((System16Page[0] >> 4) & 0xf) * (32 * 64)) << 1;
  	UINT32 FgPage3Addr = (((System16Page[0] >> 8) & 0xf) * (32 * 64)) << 1;
-@@ -980,19 +1449,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
+@@ -980,19 +1440,19 @@ void System16BTileByteWrite(UINT32 Offset, UINT8 d)
  	UINT32 BgAltPage4Addr = (((System16Page[3] >> 12) & 0xf) * (32 * 64)) << 1;
  	
  	if ((Offset >= FgPage1Addr && Offset <= (FgPage1Addr + 0xfff)) || (Offset >= FgPage2Addr && Offset <= (FgPage2Addr + 0xfff)) || (Offset >= FgPage3Addr && Offset <= (FgPage3Addr + 0xfff)) || (Offset >= FgPage4Addr && Offset <= (FgPage4Addr + 0xfff))) {
@@ -963,7 +812,7 @@ index 57feb6b..70a6f55 100644
  	}	
  	
  	System16TileRam[Offset] = d;
-@@ -4879,11 +5348,12 @@ static void System16RotateDrawScaled()
+@@ -4879,11 +5339,12 @@ static void System16RotateDrawScaled()
  Genesis VDP Rendering
  ====================================================*/
  
@@ -978,7 +827,7 @@ index 57feb6b..70a6f55 100644
  	{
  		UINT16 *src = pTempDraw + (y * 512);
  		UINT16 *dst = pTransDraw + (y * 320);
-@@ -4901,6 +5371,11 @@ static void System18DrawVDP(INT32 prio)
+@@ -4901,6 +5362,11 @@ static void System18DrawVDP(INT32 prio)
  	}
  }
  
@@ -990,7 +839,7 @@ index 57feb6b..70a6f55 100644
  void UpdateSystem18VDP()
  {
  	for (INT32 y = 0; y < 224; y++) {
-@@ -5135,8 +5610,15 @@ inline static void System16BUpdateTileValues()
+@@ -5135,8 +5601,15 @@ inline static void System16BUpdateTileValues()
  }
  
  // System 18 / 16B v dink.01
@@ -1007,7 +856,7 @@ index 57feb6b..70a6f55 100644
  	INT32 xScroll, yScroll, x, y;
  	UINT16 *TextRam = (UINT16*)System16TextRam;
  
-@@ -5149,7 +5631,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+@@ -5149,7 +5622,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
  	INT32 xSrcOff, ySrcOff, RowScrollIndex, RowScroll, xEffScroll, yEffScroll;
  
  	if (yScroll & 0x8000) {
@@ -1016,7 +865,7 @@ index 57feb6b..70a6f55 100644
  			pTileMapDest = pTransDraw + (y * nScreenWidth);
  			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
  
-@@ -5203,7 +5685,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+@@ -5203,7 +5676,7 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
  			}
  		}
  	} else {
@@ -1025,7 +874,7 @@ index 57feb6b..70a6f55 100644
  			pTileMapDest = pTransDraw + (y * nScreenWidth);
  			UINT8 *pPrio = pPrioDraw + (y * nScreenWidth);
  
-@@ -5258,6 +5740,74 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
+@@ -5258,6 +5731,74 @@ static void System18RenderTileLayer(INT32 Page, INT32 PriorityDraw, INT32 Transp
  	}
  }
  
@@ -1100,7 +949,7 @@ index 57feb6b..70a6f55 100644
  static void System18RenderTextLayer(INT32 PriorityDraw, INT32 tpri)
  {
  	INT32 mx, my, Code, Colour, x, y, Priority, TileIndex = 0;
-@@ -5443,8 +5993,12 @@ INT32 System18Render()
+@@ -5443,8 +5984,12 @@ INT32 System18Render()
  	INT32 VDPLayer = (System18VdpMixing >> 1) & 3;
  	INT32 VDPPri = (System18VdpMixing & 1) ? (1 << VDPLayer) : 0;
  
@@ -1115,7 +964,7 @@ index 57feb6b..70a6f55 100644
  
  	System16CalcPalette();
  	GenesisPaletteRecalc();
-@@ -5454,17 +6008,10 @@ INT32 System18Render()
+@@ -5454,17 +5999,10 @@ INT32 System18Render()
  
  	if (VDP_Enable) UpdateSystem18VDP();
  
@@ -1137,7 +986,7 @@ index 57feb6b..70a6f55 100644
  
  	if (nSpriteEnable & 2) System18RenderTextLayer(0, 4);
  	if (nSpriteEnable & 4) System18RenderTextLayer(1, 8);
-@@ -5472,28 +6019,7 @@ INT32 System18Render()
+@@ -5472,28 +6010,7 @@ INT32 System18Render()
  
  	if (nSpriteEnable & 8) System18RenderSpriteLayer();
  
@@ -1167,28 +1016,7 @@ index 57feb6b..70a6f55 100644
  
  	BurnTransferCopy(System16Palette);
  
-@@ -5508,7 +6034,20 @@ INT32 System16BAltRender()
- 	return System16BRender();
- }
- 
-+static INT32 System16BRenderBody();
-+
- INT32 System16BRender()
-+{
-+	retro_time_t t0 = cpu_features_get_time_usec();
-+	INT32 rc;
-+	Sys16ProfTiles = 0;
-+	Sys16ProfFull = 0;
-+	rc = System16BRenderBody();
-+	Sys16ProfRender = cpu_features_get_time_usec() - t0;
-+	return rc;
-+}
-+
-+static INT32 System16BRenderBody()
- {
- 	BurnTransferClear();
- 
-@@ -5523,12 +6062,23 @@ INT32 System16BRender()
+@@ -5523,12 +6040,19 @@ INT32 System16BRender()
  			return 0;
  		}
  	}
@@ -1196,7 +1024,6 @@ index 57feb6b..70a6f55 100644
 +	{
 +		// tile bank, state load and reset flags, before page flips add theirs
 +		INT32 Invalidate = System16RecalcFgTileMap | System16RecalcBgTileMap | System16RecalcFgAltTileMap | System16RecalcBgAltTileMap;
-+		retro_time_t t0;
  
 -	if (AltModeKludge) {
 -		System16BAltCreateTileMaps();
@@ -1204,8 +1031,6 @@ index 57feb6b..70a6f55 100644
 -		System16BCreateTileMaps();
 +		System16BUpdateTileValues();
 +
-+		t0 = cpu_features_get_time_usec();
-+		Sys16ProfFull = 0;
 +		if (AltModeKludge) {
 +			System16BCacheMode = 0;
 +			System16BAltCreateTileMaps();
@@ -1213,11 +1038,10 @@ index 57feb6b..70a6f55 100644
 +			System16BCacheMode = 1;
 +			System16BUpdatePageCache(Invalidate);
 +		}
-+		Sys16ProfTiles = cpu_features_get_time_usec() - t0;
  	}
  
  	if (Lockonph || ((BurnDrvGetHardwareCode() & HARDWARE_SEGA_DFJAIL))) {
-@@ -5537,40 +6087,14 @@ INT32 System16BRender()
+@@ -5537,40 +6061,14 @@ INT32 System16BRender()
  		System16CalcPalette();
  	}
  
@@ -1260,47 +1084,6 @@ index 57feb6b..70a6f55 100644
  
  	BurnTransferCopy(System16Palette);
  
-diff --git a/src/burn/drv/sega/sys16_run.cpp b/src/burn/drv/sega/sys16_run.cpp
-index 9850a31..f218a89 100644
---- a/src/burn/drv/sega/sys16_run.cpp
-+++ b/src/burn/drv/sega/sys16_run.cpp
-@@ -5,6 +5,10 @@
- #include "upd7759.h"
- #include "segapcm.h"
- #include "biquad.h"
-+#include <features/features_cpu.h>
-+
-+extern retro_time_t Sys16ProfRender, Sys16ProfTiles;
-+extern INT32 Sys16ProfFull, Sys16ProfDirty[4];
- 
- UINT8  System16InputPort0[8]  = {0, 0, 0, 0, 0, 0, 0, 0};
- UINT8  System16InputPort1[8]  = {0, 0, 0, 0, 0, 0, 0, 0};
-@@ -3032,7 +3036,25 @@ INT32 System16AFrame()
- 	return 0;
- }
- 
-+static INT32 System16BFrameBody();
-+
-+// TEMP Wii U profile: log 16B frames over 25 ms
- INT32 System16BFrame()
-+{
-+	retro_time_t t0 = cpu_features_get_time_usec();
-+	retro_time_t t;
-+	INT32 rc;
-+	Sys16ProfRender = 0;
-+	rc = System16BFrameBody();
-+	t = cpu_features_get_time_usec() - t0;
-+	if (t > 25000)
-+		bprintf(PRINT_IMPORTANT, _T("[S16] frame %d us: render %d (tilemaps %d), emu %d, pages drawn %d, tiles %d\n"),
-+			(INT32)t, (INT32)Sys16ProfRender, (INT32)Sys16ProfTiles, (INT32)(t - Sys16ProfRender),
-+			Sys16ProfFull, Sys16ProfDirty[0]);
-+	return rc;
-+}
-+
-+static INT32 System16BFrameBody()
- {
- 	const bool has_z80 = (System16Z80RomNum || (BurnDrvGetHardwareCode() & HARDWARE_SEGA_ISGSM) );
- 	const bool has_ym2413 = (BurnDrvGetHardwareCode() & HARDWARE_SEGA_YM2413);
 diff --git a/src/burner/libretro/Makefile.common b/src/burner/libretro/Makefile.common
 index 51171b7..704407e 100644
 --- a/src/burner/libretro/Makefile.common
