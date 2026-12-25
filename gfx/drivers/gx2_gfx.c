@@ -48,7 +48,6 @@
 #include "../../configuration.h"
 #include "../../verbosity.h"
 #include "../../retroarch.h"
-#include "../../runloop.h"
 
 #ifdef HAVE_REWIND
 #include "../../state_manager.h"
@@ -2557,8 +2556,6 @@ static bool gx2_frame(void *data, const void *frame,
    bool statistics_show           = video_info->statistics_show;
    bool views                     = false;
 
-   /* A frame the core skipped for audio leaves the last one shown and
-    * takes no vsync, so the skip refills the audio buffer. */
    { /* TEMP: count dupes between frames */
       static unsigned dupes;
       if (!frame)
@@ -2571,12 +2568,6 @@ static bool gx2_frame(void *data, const void *frame,
          dupes = 0;
       }
    }
-   if (     !frame
-#ifdef HAVE_MENU
-         && !menu_is_alive
-#endif
-         && runloop_state_get_ptr()->audio_buffer_status.callback)
-      return true;
 
    if (wiiu->vsync)
    {
