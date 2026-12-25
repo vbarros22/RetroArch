@@ -45,7 +45,7 @@ jobs:
           # Tested on hardware
           - { name: fceumm,           repo: libretro/libretro-fceumm,            branch: master,     dir: . }
           - { name: snes9x,           repo: libretro/snes9x,                     branch: master,     dir: libretro }
-          - { name: pcsx_rearmed,     repo: vbarros22/pcsx_rearmed,              branch: wiiu-aroma, dir: ., ref: ada8e62b }
+          - { name: pcsx_rearmed,     repo: vbarros22/pcsx_rearmed,              branch: wiiu-aroma, dir: ., ref: ada8e627a264caa4d17d976857241499491b1001 }
           # New in 0.2 (need testing on hardware)
           - { name: genesis_plus_gx,  repo: libretro/Genesis-Plus-GX,            branch: master,     dir: . }
           - { name: picodrive,        repo: libretro/picodrive,                  branch: master,     dir: . }
