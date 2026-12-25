@@ -93,7 +93,6 @@ static bool               have_libfat_sdcard = false;
 #endif
 static bool have_wfs_usb = false;
 static bool in_exec      = false;
-static bool exceptions_on = true; /* TEMP */
 
 static bool exists(char* path)
 {
@@ -469,10 +468,6 @@ int main(int argc, char** argv)
    WHBLogPrintf("[exit] main_loop done");
    main_exit(NULL);
    WHBLogPrintf("[exit] main_exit done, in_exec=%d shutdown=%d", (int)in_exec, (int)ProcUIInShutdown());
-   /* TEMP: off the release callback, to see which one hangs */
-   deinit_os_exceptions();
-   exceptions_on = false;
-   WHBLogPrintf("[exit] handlers removed");
 #endif /* IS_SALAMANDER */
 
    if (!ProcUIInShutdown())
@@ -542,18 +537,14 @@ static uint32_t proc_acquired(void* param)
 {
    (void)param;
    init_os_exceptions();
-   exceptions_on = true;
    return 0;
 }
 
 static uint32_t proc_release(void* param)
 {
    (void)param;
-   WHBLogPrintf("[exit] release callback, handlers %d", exceptions_on); /* TEMP */
-   if (exceptions_on)
-      deinit_os_exceptions();
-   exceptions_on = false;
-   WHBLogPrintf("[exit] release callback done"); /* TEMP */
+   WHBLogPrintf("[exit] release callback"); /* TEMP */
+   deinit_os_exceptions();
    return 0;
 }
 
