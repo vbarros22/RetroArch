@@ -11,6 +11,18 @@
 
 Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
+### New in 0.6 / Novidades da 0.6
+- **Switching games or cores no longer freezes the console.** The video driver freed and reallocated its frame memory every time a core switched between handing over a frame and copying one; the next core launch then hung. The crash handler is also removed from all three CPU cores on exit.
+  *Trocar de jogo ou de núcleo não trava mais o console. O driver de vídeo liberava e recriava a memória da imagem a cada alternância entre entregar e copiar um quadro, e a abertura do núcleo seguinte travava.*
+- **PlayStation: Need for Speed III no longer freezes during races.** A CD fix taken from another port ended a cancelled seek on Pause; it froze NFS III and is gone.
+  *PlayStation: o Need for Speed III não trava mais nas corridas. Uma correção de CD vinda de outro port encerrava uma busca cancelada no Pause; ela travava o NFS III e foi removida.*
+- **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a softer picture with blocky small text. It is off by default.
+  *PlayStation: o Hi-Res Downscaling deixa os jogos 480i mais rápidos. O Bloody Roar 2 emula cerca de 30% mais rápido, com a imagem menos nítida e textos pequenos serrilhados. Vem desligado.*
+- **PlayStation, from WiiUStation:** CD images are read 96 sectors at a time, `.chd` files made from plain `.iso` images (2048-byte sectors) load, F1 Championship Season 2000 gets its game fix, and Lammy's audio plays in the right byte order.
+  *PlayStation, vindo do WiiUStation: leitura do CD em blocos de 96 setores, `.chd` feitos de `.iso` abrem, correção para o F1 Championship Season 2000 e o áudio do Lammy na ordem de bytes certa.*
+- **Arcade: the FinalBurn Neo core with all arcade drivers** is in the package (no consoles). System 16B, System 18 and PGM draw on two CPU cores.
+  *Arcade: o FinalBurn Neo com todos os drivers de arcade entra no pacote (sem os consoles). System 16B, System 18 e PGM desenham em dois núcleos do processador.*
+
 ### New in 0.5 / Novidades da 0.5
 - **PlayStation: lit 3D models have the right colours.** The green tint in Bloody Roar 2 and the red one in Tobal 2 and Resident Evil came from the PS1 geometry engine reading its light colour matrix in the wrong byte order on the Wii U.
   *PlayStation: os modelos 3D iluminados têm as cores certas. A tinta verde no Bloody Roar 2 e a vermelha no Tobal 2 e no Resident Evil vinham da leitura da matriz de cor da luz na ordem de bytes errada.*
@@ -46,7 +58,7 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
   *Deixe "Skip every 2nd line" e o Frameskip desligados: mostram listras ou prendem o jogo a 30 fps.*
 - **Threaded Rendering** and **CD read-ahead** are always off on the Wii U: both hang the console.
 
-### Cores included / Núcleos incluídos (71)
+### Cores included / Núcleos incluídos (72)
 | System | Cores | Tested on hardware |
 |---|---|---|
 | PlayStation | PCSX ReARMed (Lightrec) | ✅ CTR, Tekken 3, Bloody Roar 2, RE1, Castlevania SOTN, NFS3, NASCAR Rumble |
@@ -61,7 +73,7 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 | ColecoVision / Odyssey² / Pokémon Mini | Gearcoleco, O2EM, PokeMini | ✅ |
 | MSX / MSX2 | blueMSX, fMSX | ✅ blueMSX |
 | Neo Geo / Neo Geo CD | FinalBurn Neo (Neo-Geo), NeoCD, FB Alpha 2012 Neo Geo | ✅ FBNeo, NeoCD (recommended for Neo Geo CD) |
-| Arcade | FB Alpha 2012 (+ CPS-1, CPS-2), FinalBurn Neo (CPS-1/CPS-2), MAME 2000, MAME 2003-Plus, MAME 2003 Midway | ✅ FBA 2012, MAME 2003-Plus, MAME 2003 Midway |
+| Arcade | FB Alpha 2012 (+ CPS-1, CPS-2), FinalBurn Neo (arcade, CPS-1/CPS-2), MAME 2000, MAME 2003-Plus, MAME 2003 Midway | ✅ FBA 2012, MAME 2003-Plus, MAME 2003 Midway |
 | Computers | VICE (C64, C128, Plus/4, VIC-20, PET), Frodo, Caprice32, CrocoDS, Fuse, 81, BK, QUASI88, X Millennium, Theodore | not yet |
 | Ports and games | PrBoom, NXEngine, TyrQuake, vitaQuake 2, Cannonball, REminiscence, xrick, Mr.Boom, Gong, Game & Watch, Retro8, LowRes NX | ✅ PrBoom, NXEngine |
 | Other | Game Music Emu, PocketCDG, Mu (Palm OS) | not yet |
@@ -72,7 +84,9 @@ Cores marked "not yet" build and are in the package but have not been checked on
 ### Known issues / Problemas conhecidos
 - **Thumbnails do not download**: libretro's thumbnail server has been serving an empty index since 20 Nov 2026, for every platform. They will come back when the server does.
   *As capas não baixam: o servidor da libretro está vazio desde 20/11/2026, para todas as plataformas.*
-- PlayStation: shaders turn off the zero-copy path and cost speed. The NFS3 loading screen can flash.
+- PlayStation: shaders turn off the zero-copy path and cost speed.
+- PlayStation: the Need for Speed III loading screens flash on the Wii U (cosmetic; the game runs fine).
+  *PlayStation: as telas de loading do Need for Speed III piscam no Wii U (só visual; o jogo roda bem).*
 - Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
 - Sound can hiccup for a moment when a core starts (seen in mGBA and Tactics Ogre).
 - Savestate thumbnails can show odd colours (this also happens on PC).
@@ -81,8 +95,6 @@ Cores marked "not yet" build and are in the package but have not been checked on
   *Hacks e traduções não entram pela busca automática: use a Busca manual.*
 - **Arcade: FinalBurn Neo and MAME 2003-Plus are slow** in heavier games; Slipstream and Demon Front do not run. The arcade cores are straight ports, with no Wii U optimisations yet.
   *Arcade: FinalBurn Neo e MAME 2003-Plus ficam lentos nos jogos mais pesados; Slipstream e Demon Front não rodam.*
-- The full FinalBurn Neo core is not in the package yet, only its Neo Geo and CPS-1/CPS-2 builds.
-  *O FinalBurn Neo completo ainda não está no pacote, só as versões Neo Geo e CPS-1/CPS-2.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.
 - Do **not** use the online Core Updater: official cores are not built for this version.
 - External drives: FAT32 only.
@@ -90,7 +102,7 @@ Cores marked "not yet" build and are in the package but have not been checked on
 ### Next steps / Próximos passos
 - PlayStation: a faster software renderer for the Wii U CPU, so heavy 480i games (Bloody Roar 2) hold 60 fps.
 - Shaders: a precompiled shader pack, and zero-copy video with shaders on.
-- Arcade: the full FinalBurn Neo core, and Wii U optimisations for FinalBurn Neo and MAME 2003-Plus.
+- Arcade: more Wii U optimisations for FinalBurn Neo and MAME 2003-Plus.
 - Amiga: the PUAE core.
 - Audio: the hiccup when a core starts.
 - Upstream: send the Wii U fixes to PCSX ReARMed and the Aroma port to libretro.
@@ -100,6 +112,7 @@ Cores marked "not yet" build and are in the package but have not been checked on
 ### Thanks / Agradecimentos
 - **Quarky**, for the Wii U port of RetroArch and the Wii U memory mapping in PCSX ReARMed that this build stands on.
 - **Ploggy**, for keeping the Wii U builds going after that, the testing on real hardware, and the ideas behind this release (AX audio, xBGR1555, the list of cores).
+- **WiiUStation**, for the PlayStation CD, CHD and game fixes ported in 0.6.
 - **Maschell**, for Aroma and its memory mapping module, and **devkitPro** and the **wut** contributors, for the toolchain and the Wii U libraries.
 - **notaz** and the PCSX ReARMed contributors, **pcercuei** for lightrec, and **jcorrea** for the big-endian GTE fix upstream.
 - The **libretro** team and the authors of every core in the package.
