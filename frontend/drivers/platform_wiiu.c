@@ -465,9 +465,7 @@ int main(int argc, char** argv)
 #else
    rarch_main(argc, argv, NULL);
    main_loop();
-   WHBLogPrintf("[exit] main_loop done");
    main_exit(NULL);
-   WHBLogPrintf("[exit] main_exit done, in_exec=%d shutdown=%d", (int)in_exec, (int)ProcUIInShutdown());
 #endif /* IS_SALAMANDER */
 
    if (!ProcUIInShutdown())
@@ -476,7 +474,6 @@ int main(int argc, char** argv)
       ProcUIStatus os_status;
       while ((os_status = ProcUIProcessMessages(TRUE)) != PROCUI_STATUS_EXITING)
       {
-         WHBLogPrintf("[exit] procui status %d", (int)os_status); /* TEMP */
          /* If nobody has requested a new app already (e.g. a core switch), we'll still be in foreground
           * We should exit to menu */
          if (os_status == PROCUI_STATUS_IN_FOREGROUND)
@@ -489,7 +486,6 @@ int main(int argc, char** argv)
       }
    }
 
-   WHBLogPrintf("[exit] procui loop done"); /* TEMP */
    main_teardown();
    proc_exit();
    /* We always return 0 because if we don't, it can prevent loading a
@@ -512,15 +508,12 @@ int fcloseall(void);
 static void main_teardown(void)
 {
    deinit_pad_libraries();
-   WHBLogPrintf("[exit] pads done"); /* TEMP */
    /* Files a core left open would otherwise be closed by exit(),
     * after the filesystems below are gone, and the next RPX never
     * starts */
    fflush(NULL);
    fcloseall();
-   WHBLogPrintf("[exit] files closed"); /* TEMP */
    deinit_filesystems();
-   WHBLogPrintf("[exit] filesystems done"); /* TEMP */
    deinit_logging();
    deinit_os_exceptions();
 }
