@@ -2179,6 +2179,9 @@ static void gx2_sample_lent_frame(wiiu_video_t *wiiu)
    }
 }
 
+/* The frame texture in texture_data, kept while a lent frame is shown */
+static GX2Texture gx2_own_texture;
+
 static bool wiiu_init_frame_textures(wiiu_video_t *wiiu, unsigned width, unsigned height)
 {
    unsigned i;
@@ -2336,6 +2339,8 @@ static bool wiiu_init_frame_textures(wiiu_video_t *wiiu, unsigned width, unsigne
       }
    }
 
+
+   gx2_own_texture = wiiu->texture;
    return true;
 }
 
@@ -2611,6 +2616,17 @@ static bool gx2_frame(void *data, const void *frame,
       gx2_sample_lent_frame(wiiu);
    else if (frame)
    {
+      /* Back from a lent frame at the same size: reuse texture_data. Freeing
+       * and allocating it again on each switch (a core that lends some
+       * frames and copies others) hung the console on the next core
+       * switch. */
+      if (     wiiu->lent && wiiu->texture_data
+            && width  == gx2_own_texture.surface.width
+            && height == gx2_own_texture.surface.height)
+      {
+         wiiu->texture = gx2_own_texture;
+         wiiu->lent    = false;
+      }
       if (    wiiu->lent
            || (width  != wiiu->texture.surface.width)
            || (height != wiiu->texture.surface.height))
