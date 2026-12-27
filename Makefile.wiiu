@@ -188,6 +188,7 @@ endif
       HAVE_LIBRETRODB = 1
       HAVE_NETWORKING = 1
       # the built-in TLS client, for https downloads
+      HAVE_CRYPTO = 1
       HAVE_RETROSSL = 1
       # the built-in NFS client (nfs://); it needs no crypto
       HAVE_RETRONFS = 1
