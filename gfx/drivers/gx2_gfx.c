@@ -216,6 +216,9 @@ typedef struct
       unsigned frame_dims;
       bool drc_mem1;
       bool split;
+      /* The game drawn again at the GamePad's own size, in place of
+       * the TV picture shrunk */
+      bool drc_native;
       bool active;
       bool direct_seen;
    } views;
@@ -1970,7 +1973,12 @@ static bool gx2_views_setup(wiiu_video_t *wiiu,
    }
    split = views && !prefer_drc && map->num_screens > 1
       && gx2_views_drc_make(wiiu);
-   if (!split)
+   wiiu->views.drc_native = !views && !prefer_drc
+#ifdef HAVE_MENU
+      && !wiiu->menu.enable
+#endif
+      && gx2_views_drc_make(wiiu);
+   if (!split && !wiiu->views.drc_native && prefer_drc)
       gx2_views_drc_free(wiiu);
    wiiu->views.split = split;
    if (views != wiiu->views.active)
@@ -2602,7 +2610,7 @@ static bool gx2_frame(void *data, const void *frame,
    if (wiiu->should_resize)
       gx2_update_viewport(wiiu);
 
-   if (wiiu->views.split)
+   if (wiiu->views.split || wiiu->views.drc_native)
       GX2ClearColor(&wiiu->views.drc, 0.0f, 0.0f, 0.0f, 1.0f);
    GX2ClearColor(&wiiu->color_buffer, 0.0f, 0.0f, 0.0f, 1.0f);
    /* Can't call GX2ClearColor after GX2SetContextState for whatever reason */
@@ -2882,6 +2890,28 @@ static bool gx2_frame(void *data, const void *frame,
       GX2SetViewport(VIDEO_POS_X(wiiu->vp.pos), VIDEO_POS_Y(wiiu->vp.pos), VIDEO_SCALE_W(wiiu->vp.dims), VIDEO_SCALE_H(wiiu->vp.dims), 0.0f, 1.0f);
       GX2SetScissor(0, 0, wiiu->color_buffer.surface.width, wiiu->color_buffer.surface.height);
       GX2DrawEx(GX2_PRIMITIVE_MODE_QUADS, 4, 0, 1);
+      if (texture && wiiu->views.drc_native)
+      {
+         float aspect = video_driver_get_aspect_ratio();
+         float w      = GX2_VIEWS_DRC_WIDTH;
+         float h      = GX2_VIEWS_DRC_HEIGHT;
+         if (!wiiu->keep_aspect || aspect <= 0.0f)
+            aspect = w / h;
+         if (w / h > aspect)
+            w = (float)(int)(h * aspect);
+         else
+            h = (float)(int)(w / aspect);
+         GX2SetColorBuffer(&wiiu->views.drc, GX2_RENDER_TARGET_0);
+         GX2SetViewport((GX2_VIEWS_DRC_WIDTH - w) / 2.0f,
+               (GX2_VIEWS_DRC_HEIGHT - h) / 2.0f, w, h, 0.0f, 1.0f);
+         GX2SetScissor(0, 0, GX2_VIEWS_DRC_WIDTH, GX2_VIEWS_DRC_HEIGHT);
+         GX2DrawEx(GX2_PRIMITIVE_MODE_QUADS, 4, 0, 1);
+         GX2SetColorBuffer(&wiiu->color_buffer, GX2_RENDER_TARGET_0);
+         GX2SetScissor(0, 0, wiiu->color_buffer.surface.width,
+               wiiu->color_buffer.surface.height);
+      }
+      else
+         wiiu->views.drc_native = false;
    }
 
    GX2SetShaderMode(GX2_SHADER_MODE_GEOMETRY_SHADER);
@@ -2960,7 +2990,8 @@ static bool gx2_frame(void *data, const void *frame,
    if (wiiu->menu.enable)
       GX2DrawDone();
 
-   GX2CopyColorBufferToScanBuffer(wiiu->views.split
+   GX2CopyColorBufferToScanBuffer(
+         (wiiu->views.split || wiiu->views.drc_native)
          ? &wiiu->views.drc : &wiiu->color_buffer, GX2_SCAN_TARGET_DRC);
    GX2CopyColorBufferToScanBuffer(&wiiu->color_buffer, GX2_SCAN_TARGET_TV);
 
