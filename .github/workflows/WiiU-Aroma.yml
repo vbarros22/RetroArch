@@ -292,6 +292,13 @@ jobs:
         cp RetroArch/pkg/wiiu/escutar-log.ps1 "$SD/"
         echo "Coloque aqui as BIOS (veja LEIA-ME-WiiU.md)" > "$SD/retroarch/cores/system/BIOS-AQUI.txt"
         ls "$SD/retroarch/cores"
+        # A core whose link failed leaves no .rpx: fail instead of shipping without it
+        missing=0
+        for a in RetroArch/dist-scripts/*_libretro_wiiu.a; do
+          n=$(basename "$a" _libretro_wiiu.a)
+          [ -e "$SD/retroarch/cores/${n}_libretro.rpx" ] || { echo "MISSING: $n"; missing=1; }
+        done
+        [ $missing = 0 ]
         cd "$SD" && zip -r "$GITHUB_WORKSPACE/RetroArch-WiiU-Aroma.zip" .
 
     - uses: actions/upload-artifact@v4
