@@ -12,12 +12,10 @@
 Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
 ### New in 0.6 / Novidades da 0.6
-- **Switching games or cores no longer freezes the console.** The video driver freed and reallocated its frame memory every time a core switched between handing over a frame and copying one; the next core launch then hung. The crash handler is also removed from all three CPU cores on exit.
-  *Trocar de jogo ou de núcleo não trava mais o console. O driver de vídeo liberava e recriava a memória da imagem a cada alternância entre entregar e copiar um quadro, e a abertura do núcleo seguinte travava.*
 - **PlayStation: Need for Speed III no longer freezes during races.** A CD fix taken from another port ended a cancelled seek on Pause; it froze NFS III and is gone.
   *PlayStation: o Need for Speed III não trava mais nas corridas. Uma correção de CD vinda de outro port encerrava uma busca cancelada no Pause; ela travava o NFS III e foi removida.*
-- **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a softer picture with blocky small text. It is off by default.
-  *PlayStation: o Hi-Res Downscaling deixa os jogos 480i mais rápidos. O Bloody Roar 2 emula cerca de 30% mais rápido, com a imagem menos nítida e textos pequenos serrilhados. Vem desligado.*
+- **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a pixelated picture. It is off by default.
+  *PlayStation: o Hi-Res Downscaling deixa os jogos 480i mais rápidos. O Bloody Roar 2 emula cerca de 30% mais rápido, com a imagem pixelada. Vem desligado.*
 - **PlayStation, from WiiUStation:** CD images are read 96 sectors at a time, `.chd` files made from plain `.iso` images (2048-byte sectors) load, F1 Championship Season 2000 gets its game fix, and Lammy's audio plays in the right byte order.
   *PlayStation, vindo do WiiUStation: leitura do CD em blocos de 96 setores, `.chd` feitos de `.iso` abrem, correção para o F1 Championship Season 2000 e o áudio do Lammy na ordem de bytes certa.*
 - **Arcade: the FinalBurn Neo core with all arcade drivers** is in the package (no consoles). System 16B, System 18 and PGM draw on two CPU cores.
@@ -85,6 +83,8 @@ Cores marked "not yet" build and are in the package but have not been checked on
 - **Thumbnails do not download**: libretro's thumbnail server has been serving an empty index since 20 Nov 2026, for every platform. They will come back when the server does.
   *As capas não baixam: o servidor da libretro está vazio desde 20/11/2026, para todas as plataformas.*
 - PlayStation: shaders turn off the zero-copy path and cost speed.
+- Modified launchers that check for game updates in the background (some launchiine builds) can freeze the console when RetroArch switches games or cores. Opening RetroArch from the official Wii U Menu works.
+  *Launchers modificados que verificam atualizações de jogos em segundo plano (algumas versões do launchiine) podem travar o console na troca de jogo ou núcleo. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
 - PlayStation: the Need for Speed III loading screens flash on the Wii U (cosmetic; the game runs fine).
   *PlayStation: as telas de loading do Need for Speed III piscam no Wii U (só visual; o jogo roda bem).*
 - Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
