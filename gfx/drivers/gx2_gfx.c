@@ -48,6 +48,7 @@
 #include "../../configuration.h"
 #include "../../verbosity.h"
 #include "../../retroarch.h"
+#include "../../runloop.h"
 
 #ifdef HAVE_REWIND
 #include "../../state_manager.h"
@@ -2179,6 +2180,9 @@ static void gx2_sample_lent_frame(wiiu_video_t *wiiu)
    }
 }
 
+/* The frame texture in texture_data, kept while a lent frame is shown */
+static GX2Texture gx2_own_texture;
+
 static bool wiiu_init_frame_textures(wiiu_video_t *wiiu, unsigned width, unsigned height)
 {
    unsigned i;
@@ -2336,6 +2340,8 @@ static bool wiiu_init_frame_textures(wiiu_video_t *wiiu, unsigned width, unsigne
       }
    }
 
+
+   gx2_own_texture = wiiu->texture;
    return true;
 }
 
@@ -2556,6 +2562,15 @@ static bool gx2_frame(void *data, const void *frame,
    bool statistics_show           = video_info->statistics_show;
    bool views                     = false;
 
+   /* A frame the core skipped for audio leaves the last one shown and
+    * takes no vsync, so the skip refills the audio buffer. */
+   if (     !frame
+#ifdef HAVE_MENU
+         && !menu_is_alive
+#endif
+         && runloop_state_get_ptr()->audio_buffer_status.callback)
+      return true;
+
    if (wiiu->vsync)
    {
       uint32_t swap_count;
@@ -2598,6 +2613,17 @@ static bool gx2_frame(void *data, const void *frame,
       gx2_sample_lent_frame(wiiu);
    else if (frame)
    {
+      /* Back from a lent frame at the same size: reuse texture_data. Freeing
+       * and allocating it again on each switch (a core that lends some
+       * frames and copies others) hung the console on the next core
+       * switch. */
+      if (     wiiu->lent && wiiu->texture_data
+            && width  == gx2_own_texture.surface.width
+            && height == gx2_own_texture.surface.height)
+      {
+         wiiu->texture = gx2_own_texture;
+         wiiu->lent    = false;
+      }
       if (    wiiu->lent
            || (width  != wiiu->texture.surface.width)
            || (height != wiiu->texture.surface.height))
