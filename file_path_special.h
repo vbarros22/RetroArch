@@ -48,8 +48,13 @@ RETRO_BEGIN_DECLS
 #define FILE_PATH_INDEX_URL ".index"
 #define FILE_PATH_INDEX_DIRS_URL ".index-dirs"
 #define FILE_PATH_LOBBY_LIBRETRO_URL "http://lobby.libretro.com/"
+#ifdef HAVE_SSL
+#define FILE_PATH_CORE_THUMBNAILS_URL "https://thumbnails.libretro.com"
+#define FILE_PATH_CORE_THUMBNAILPACKS_URL "https://thumbnailpacks.libretro.com"
+#else
 #define FILE_PATH_CORE_THUMBNAILS_URL "http://thumbnails.libretro.com"
 #define FILE_PATH_CORE_THUMBNAILPACKS_URL "http://thumbnailpacks.libretro.com"
+#endif
 #define FILE_PATH_SHADERS_GLSL_ZIP "shaders_glsl.zip"
 #define FILE_PATH_SHADERS_SLANG_ZIP "shaders_slang.zip"
 #define FILE_PATH_SHADERS_CG_ZIP "shaders_cg.zip"
