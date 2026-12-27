@@ -348,9 +348,15 @@ void init_os_exceptions(void)
 
 void deinit_os_exceptions(void)
 {
-   OSSetExceptionCallback(OS_EXCEPTION_TYPE_DSI, NULL);
-   OSSetExceptionCallback(OS_EXCEPTION_TYPE_ISI, NULL);
-   OSSetExceptionCallback(OS_EXCEPTION_TYPE_PROGRAM, NULL);
+   /* Undo on every core, as installed: a handler left on the other cores
+    * points into this RPX after it is unloaded, and an exception there
+    * during a core switch hung the console */
+   OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,
+         OS_EXCEPTION_TYPE_DSI, NULL);
+   OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,
+         OS_EXCEPTION_TYPE_ISI, NULL);
+   OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,
+         OS_EXCEPTION_TYPE_PROGRAM, NULL);
    free(exception_msgbuf);
    exception_msgbuf = NULL;
 }
