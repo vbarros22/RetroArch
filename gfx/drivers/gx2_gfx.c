@@ -453,8 +453,9 @@ static void gfx_display_wiiu_draw(gfx_display_ctx_draw_t *draw,
       switch(draw->pipeline_id)
       {
          case VIDEO_SHADER_MENU:
-            GX2SetShader(&ribbon_shader);
-            break;
+            /* Both the lit sheet and the earlier ribbon shader hang the
+             * GPU on the console (issue #1): the Ribbon draws as the
+             * Simplified Ribbon until one is fixed on hardware */
          case VIDEO_SHADER_MENU_2:
             GX2SetShader(&ribbon_simple_shader);
             break;
