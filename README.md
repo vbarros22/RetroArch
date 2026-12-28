@@ -27,28 +27,6 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 Use the official Wii U Menu or launchiine: some modified launchers that check for game updates
 in the background freeze the console when RetroArch switches cores.
 
-## What this build adds over the official Wii U RetroArch
-
-- **Runs on Aroma**, with the wut toolchain: cores as `.rpx`, switching games and cores from
-  the menu, and exiting through HOME (built on
-  [libretro/RetroArch#14925](https://github.com/libretro/RetroArch/pull/14925)).
-- **72 cores**, among them more consoles, computers (C64, Amstrad CPC, ZX Spectrum, MSX, PC-88)
-  and ports (Quake, Quake II, Cannonball, Flashback), and FinalBurn Neo with every arcade driver.
-- **PlayStation** ([PCSX ReARMed fork](https://github.com/vbarros22/pcsx_rearmed/tree/wiiu-aroma)):
-  - full speed in heavy games such as Bloody Roar 2: the frame goes to the GPU straight from
-    PS1 video memory, with no conversion or copy;
-  - right colours on lit 3D models (the green and red tints in Bloody Roar 2, Tobal 2 and
-    Resident Evil);
-  - no freezes in Crash Team Racing and Need for Speed III, no audio crackle;
-  - `.chd` from the SD card, including `.chd` made from `.iso`, and CD and game fixes from
-    [WiiUStation](https://github.com/cassiojsl/WiiUStation).
-- **Sharper GamePad**: in-game, the game is drawn at the GamePad's own 854x480.
-- **Box art** downloads, over https from the
-  [libretro-thumbnails](https://github.com/libretro-thumbnails) repositories.
-- **Online Updater**: overlays and databases download intact (a Wii U cache fix).
-
-What changed in each version is in the [release notes](pkg/wiiu/RELEASE-NOTES.md).
-
 ## Building
 
 The packages are built by the [Wii U (Aroma) workflow](.github/workflows/WiiU-Aroma.yml) on the
