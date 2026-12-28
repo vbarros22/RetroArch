@@ -3,10 +3,6 @@
 An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for the Wii U running
 [Aroma](https://aroma.foryour.cafe), with 72 cores and a PlayStation core tuned for the console.
 
-| | |
-|---|---|
-| ![Bloody Roar 2, character select](docs/wiiu/br2-select.jpg) | ![Bloody Roar 2, fight](docs/wiiu/br2-fight.jpg) |
-
 **[Download the latest release](https://github.com/vbarros22/RetroArch/releases)** ·
 [Release notes](pkg/wiiu/RELEASE-NOTES.md) · [Setup guide (Portuguese)](pkg/wiiu/README.md)
 
