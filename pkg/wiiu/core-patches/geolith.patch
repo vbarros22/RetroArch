@@ -43,3 +43,42 @@ index 29b57da..728adbb 100644
  FLAGS += $(fpic) 
  FLAGS += $(INCFLAGS)
  FLAGS += $(EXTRA_INCLUDES) 
+diff --git a/src/geo_chd.c b/src/geo_chd.c
+index 230d448..c679ae7 100644
+--- a/src/geo_chd.c
++++ b/src/geo_chd.c
+@@ -347,13 +347,17 @@ int geo_chd_read_audio(uint32_t disc_lba, int16_t *buf) {
+         return 0;
+ 
+     // Audio frames are 2352 bytes = 588 stereo samples (16-bit interleaved)
+-    // CHD stores audio as big-endian, swap to native little-endian in one pass
++    // CHD stores audio as big-endian: already native on big-endian hosts
++#ifdef MSB_FIRST
++    memcpy(buf, frame, GEO_CHD_SECTOR_SIZE);
++#else
+     const uint8_t *src = frame;
+     uint8_t *dst = (uint8_t*)buf;
+     for (unsigned i = 0; i < GEO_CHD_SECTOR_SIZE; i += 2) {
+         dst[i]     = src[i + 1];
+         dst[i + 1] = src[i];
+     }
++#endif
+     return 1;
+ }
+ 
+diff --git a/src/geo_cue.c b/src/geo_cue.c
+index a51b958..eff1974 100644
+--- a/src/geo_cue.c
++++ b/src/geo_cue.c
+@@ -592,6 +592,11 @@ int geo_cue_read_audio(uint32_t disc_lba, int16_t *buf) {
+         return 0;
+     }
+ 
++#ifdef MSB_FIRST
++    // to native order on big-endian hosts
++    for (unsigned i = 0; i < GEO_DISC_SECTOR_SIZE / 2; ++i)
++        buf[i] = (int16_t)(((uint16_t)buf[i] >> 8) | ((uint16_t)buf[i] << 8));
++#endif
+     return 1;
+ }
+ 
