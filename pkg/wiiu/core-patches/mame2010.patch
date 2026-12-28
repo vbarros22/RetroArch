@@ -1,3 +1,27 @@
+diff --git a/src/osd/retro/retromain.c b/src/osd/retro/retromain.c
+index 0831671..da3627b 100755
+--- a/src/osd/retro/retromain.c
++++ b/src/osd/retro/retromain.c
+@@ -17,6 +17,10 @@ mame2010 - libretro port of mame 0.139
+ #include "retromain.h"
+ #include "retroos.h"
+ #include "file/file_path.h"
++#ifndef path_default_slash
++/* renamed upper case in the bundled libretro-common */
++#define path_default_slash PATH_DEFAULT_SLASH
++#endif
+ 
+ #include "rendersw.c"
+ 
+@@ -835,7 +839,7 @@ void retro_set_environment(retro_environment_t cb)
+       { "mame_current_turbo_delay", "Set autofire pulse speed; medium|slow|fast" },
+       { "mame_current_frame_skip", "Set frameskip; 0|1|2|3|4|5|6|7|8|9|10" },
+       { "mame_current_sample_rate", "Sample rate hint (Restart); 48000Hz|44100Hz|32000Hz|22050Hz|11025Hz|8000Hz|96000Hz|Auto|Manual" },
+-      { "mame_current_multithreading", "Enable multithreading (Restart); disabled|enabled" },
++      { "mame_current_multithreading", "Enable multithreading (Restart); disabled|enabled" },
+       { "mame_current_adj_brightness",
+ 	"Set brightness; default|+1%|+2%|+3%|+4%|+5%|+6%|+7%|+8%|+9%|+10%|+11%|+12%|+13%|+14%|+15%|+16%|+17%|+18%|+19%|+20%|-20%|-19%|-18%|-17%|-16%|-15%|-14%|-13%|-12%|-11%|-10%|-9%|-8%|-7%|-6%|-5%|-4%|-3%|-2%|-1%" },
+       { "mame_current_adj_contrast",
 diff --git a/wiiu-deps/libretro.h b/wiiu-deps/libretro.h
 deleted file mode 100644
 index 16c274a..0000000

@@ -168,7 +168,7 @@ jobs:
           # - { name: fixgb,               repo: libretro/fixGB,                          branch: master,     dir: . }
           - { name: bluemsx,          repo: libretro/blueMSX-libretro,           branch: master,     dir: . }
           # bennugd: a CMake build; its static libraries are merged into one .a
-          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON "-DCMAKE_C_FLAGS=-Wno-error -DSOMAXCONN=5"' }
+          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON', cflags: '-Wno-error -DSOMAXCONN=5' }
     steps:
     - name: Tools
       if: ${{ !inputs.cores || contains(format(',{0},', inputs.cores), format(',{0},', matrix.name)) }}
@@ -208,7 +208,8 @@ jobs:
         export PATH="$PATH:$DEVKITPRO/tools/bin:$DEVKITPPC/bin"
         cd "src/${{ matrix.dir }}"
         if [ -n "${{ matrix.cmake }}" ]; then
-          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake \
+          # CMake takes CFLAGS from the environment as its C flags
+          CFLAGS="${{ matrix.cflags }}" cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake \
             -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake }}
           cmake --build build --target ${{ matrix.name }}_libretro -j$(nproc)
           # one archive: the core and every static library it was built with

@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index e2eda9a..1e3756e 100644
+index e2eda9a..d3aa5c2 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -176,7 +176,7 @@ else ifneq (,$(filter $(platform), ngc wii wiiu))
@@ -7,7 +7,7 @@ index e2eda9a..1e3756e 100644
     # prototypes conflict with our definitions.
     CFLAGS += $(COMMONFLAGS) -I$(CORE_DIR)/libretro-common/include/compat/zlib
 -   CFLAGS += -I$(DEVKITPRO)/portlibs/ppc/include -I$(CORE_DIR)/deps-wiiu
-+   CFLAGS += -I$(DEVKITPRO)/portlibs/ppc/include
++   CFLAGS += -I$(DEVKITPRO)/portlibs/ppc/include -I$(DEVKITPRO)/wut/include
  
  # Nintendo Switch (libnx)
  else ifeq ($(platform), libnx)
