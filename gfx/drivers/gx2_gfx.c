@@ -2838,7 +2838,11 @@ static bool gx2_frame(void *data, const void *frame,
       GX2DrawEx(GX2_PRIMITIVE_MODE_QUADS, 4, 0, 1);
       if (texture && wiiu->views.drc_native)
       {
-         float aspect = video_driver_get_aspect_ratio();
+         /* The TV viewport's shape: it has the rotation (vertical arcade
+          * games) and every aspect setting applied already */
+         float aspect = VIDEO_SCALE_H(wiiu->vp.dims)
+               ? (float)VIDEO_SCALE_W(wiiu->vp.dims)
+               / VIDEO_SCALE_H(wiiu->vp.dims) : 0.0f;
          float w      = GX2_VIEWS_DRC_WIDTH;
          float h      = GX2_VIEWS_DRC_HEIGHT;
          if (!wiiu->keep_aspect || aspect <= 0.0f)
