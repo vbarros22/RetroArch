@@ -1,22 +1,14 @@
-diff --git a/deps/libretro-common/include/libchdr/libchdr_zlib.h b/deps/libretro-common/include/libchdr/libchdr_zlib.h
-index e01b024..d7e1a00 100644
---- a/deps/libretro-common/include/libchdr/libchdr_zlib.h
-+++ b/deps/libretro-common/include/libchdr/libchdr_zlib.h
-@@ -15,7 +15,12 @@
- 
- #include <stdint.h>
- 
-+#ifdef WIIU
-+/* no zlib in the Wii U frontend; the bundled miniz has its names */
+diff --git a/deps/wiiu-zlib/zlib.h b/deps/wiiu-zlib/zlib.h
+new file mode 100644
+index 0000000..9e94173
+--- /dev/null
++++ b/deps/wiiu-zlib/zlib.h
+@@ -0,0 +1,3 @@
++/* Wii U: the frontend has no zlib to link; the bundled miniz has its
++ * names, so libchdr gets zlib from it */
 +#include <miniz.h>
-+#else
- #include <zlib.h>
-+#endif
- #include "coretypes.h"
- #include "chd.h"
- 
 diff --git a/libretro/Makefile b/libretro/Makefile
-index 29b57da..cc10b6d 100644
+index 29b57da..728adbb 100644
 --- a/libretro/Makefile
 +++ b/libretro/Makefile
 @@ -1,3 +1,6 @@
@@ -26,16 +18,17 @@ index 29b57da..cc10b6d 100644
  DEBUG = 0
  
  ifeq ($(platform),)
-@@ -181,6 +184,8 @@ else ifeq ($(platform), wiiu)
+@@ -181,6 +184,9 @@ else ifeq ($(platform), wiiu)
  	CFLAGS += -DGEKKO -DWIIU -DHW_RVL -mrvl -mcpu=750 -meabi -mhard-float -D__ppc__ -DMSB_FIRST
  	STATIC_LINKING=1
  	FLAGS += -DMSB_FIRST
 +	# ar keeps LTO objects unindexed, and the frontend links the archive
 +	LTO :=
++	CFLAGS += -I../deps/wiiu-zlib
  
  # Nintendo Switch (libtransistor)
  else ifeq ($(platform), switch)
-@@ -667,11 +672,11 @@ ifneq (,$(findstring msvc,$(platform)))
+@@ -667,11 +673,11 @@ ifneq (,$(findstring msvc,$(platform)))
     CFLAGS   += -MT
     CXXFLAGS += -MT
  endif
