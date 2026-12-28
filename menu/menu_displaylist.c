@@ -18415,6 +18415,9 @@ static bool menu_displaylist_ctl_internal(
                      count++;
                }
 
+#ifndef WIIU
+               /* The Wii U runs only precompiled .gsh passes, which the
+                * libretro pack does not carry */
                if (BIT32_GET(flags.flags, GFX_CTX_FLAGS_SHADERS_SLANG))
                {
                   if (menu_entries_append(info->list,
@@ -18424,6 +18427,7 @@ static bool menu_displaylist_ctl_internal(
                            MENU_SETTING_ACTION, 0, 0, NULL))
                      count++;
                }
+#endif
 #endif
 #endif /* !defined(_3DS) */
 #endif /* HAVE_COMPRESSION */
