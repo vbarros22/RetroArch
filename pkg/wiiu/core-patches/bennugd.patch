@@ -1,3 +1,22 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1aa93c9..91391a9 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -69,8 +69,12 @@ if (CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+     endif()
+ endif()
+ 
+-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+-set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++if (NOT CMAKE_C_FLAGS MATCHES "-DWIIU")
++    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++endif()
++if (NOT CMAKE_C_FLAGS MATCHES "-DWIIU") # elf2rpl takes no PIC relocations
++    set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++endif()
+ 
+ 
+ include(FetchContent)
 diff --git a/libretro/CMakeLists.txt b/libretro/CMakeLists.txt
 index d5e5faa..c299e24 100644
 --- a/libretro/CMakeLists.txt
@@ -25,6 +44,34 @@ index d5e5faa..c299e24 100644
      ${libretro-common_SOURCE_DIR}/file/file_path_io.c
      ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
      ${libretro-common_SOURCE_DIR}/string/stdstring.c
+diff --git a/libretro/sdl-libretro/CMakeLists.txt b/libretro/sdl-libretro/CMakeLists.txt
+index c896057..7a44e6e 100644
+--- a/libretro/sdl-libretro/CMakeLists.txt
++++ b/libretro/sdl-libretro/CMakeLists.txt
+@@ -1,6 +1,8 @@
+ cmake_minimum_required(VERSION 3.14)
+ project(sdl-libretro C)
+-set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++if (NOT CMAKE_C_FLAGS MATCHES "-DWIIU") # elf2rpl takes no PIC relocations
++    set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++endif()
+ set(THREADS_PREFER_PTHREAD_FLAG ON)
+ find_package(Threads REQUIRED)
+ 
+diff --git a/libretro/sdl_mixer-libretro/CMakeLists.txt b/libretro/sdl_mixer-libretro/CMakeLists.txt
+index 20a70a4..294fabb 100644
+--- a/libretro/sdl_mixer-libretro/CMakeLists.txt
++++ b/libretro/sdl_mixer-libretro/CMakeLists.txt
+@@ -1,6 +1,8 @@
+ cmake_minimum_required(VERSION 3.14)
+ project(sdl-mixer C)
+-set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++if (NOT CMAKE_C_FLAGS MATCHES "-DWIIU") # elf2rpl takes no PIC relocations
++    set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "compile as PIC by default")
++endif()
+ set(THREADS_PREFER_PTHREAD_FLAG ON)
+ 
+ include(FetchContent)
 diff --git a/libretro/wiiu_file_path.c b/libretro/wiiu_file_path.c
 new file mode 100644
 index 0000000..60135d6
