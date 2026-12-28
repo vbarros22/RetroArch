@@ -113,8 +113,8 @@ jobs:
           # NeoCD pinned before the August 2026 rewrite, which broke text and
           # colours on big-endian (the fix layer packs pixel pairs little-endian)
           - { name: neocd,               repo: libretro/neocd_libretro,                 branch: master,     dir: ., ref: 9e9ad181bed60f84f9cff02c03617b41e8a31cfe }
-          # geolith: zlib from devkitPro's ppc-zlib package
-          - { name: geolith,             repo: libretro/geolith-libretro,               branch: master,     dir: libretro, pkgs: ppc-zlib, cflags: '-I/opt/devkitpro/portlibs/ppc/include' }
+          # geolith: zlib.h from its own libretro-common; the frontend links zlib
+          - { name: geolith,             repo: libretro/geolith-libretro,               branch: master,     dir: libretro, cflags: '-I../deps/libretro-common/include/compat/zlib' }
           # mame2010: core-patches/mame2010.patch drops its stale libretro.h copy
           - { name: mame2010,         repo: libretro/mame2010-libretro,          branch: master,     dir: . }
           - { name: mame2000,            repo: libretro/mame2000-libretro,              branch: master,     dir: . }

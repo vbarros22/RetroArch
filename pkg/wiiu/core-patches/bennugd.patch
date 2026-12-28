@@ -1,0 +1,68 @@
+diff --git a/libretro/CMakeLists.txt b/libretro/CMakeLists.txt
+index d5e5faa..c299e24 100644
+--- a/libretro/CMakeLists.txt
++++ b/libretro/CMakeLists.txt
+@@ -6,6 +6,13 @@ include(bundle_static_library)
+ 
+ GET_PROPERTY(TARGET_SUPPORTS_SHARED_LIBS_PROPERTY GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS)
+ 
++# Wii U: the frontend links its own file_path; only the join it lacks
++if (CMAKE_C_FLAGS MATCHES "-DWIIU")
++    set(BENNU_FILE_PATH_SRC wiiu_file_path.c)
++else()
++    set(BENNU_FILE_PATH_SRC ${libretro-common_SOURCE_DIR}/file/file_path.c)
++endif()
++
+ if (${TARGET_SUPPORTS_SHARED_LIBS_PROPERTY})
+     set( CORE_LIBRARY_TYPE SHARED)
+ else()
+@@ -16,7 +23,7 @@ endif()
+ add_library(bennugd_libretro ${CORE_LIBRARY_TYPE}
+     ${libretro-common_SOURCE_DIR}/libco/libco.c
+     ${libretro-common_SOURCE_DIR}/vfs/vfs_implementation.c
+-    ${libretro-common_SOURCE_DIR}/file/file_path.c
++    ${BENNU_FILE_PATH_SRC}
+     ${libretro-common_SOURCE_DIR}/file/file_path_io.c
+     ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
+     ${libretro-common_SOURCE_DIR}/string/stdstring.c
+diff --git a/libretro/wiiu_file_path.c b/libretro/wiiu_file_path.c
+new file mode 100644
+index 0000000..60135d6
+--- /dev/null
++++ b/libretro/wiiu_file_path.c
+@@ -0,0 +1,35 @@
++/* Wii U: RetroArch links in the frontend's file_path.c, which keeps
++ * fill_pathname_join_special in a header; this is the one BennuGD calls */
++#include <string.h>
++#include <compat/strl.h>
++#include <file/file_path.h>
++
++size_t fill_pathname_join_special(char *out_path,
++      const char *dir, const char *path, size_t size)
++{
++   size_t len = strlcpy(out_path, dir, size);
++
++   if (*out_path)
++   {
++      const char *slash     = strrchr(out_path, '/');
++      const char *backslash = strrchr(out_path, '\\');
++      char *last_slash      = (!slash || (backslash > slash))
++            ? (char*)backslash : (char*)slash;
++      if (last_slash)
++      {
++         if (last_slash != (out_path + len - 1) && len + 1 < size)
++         {
++            out_path[  len] = last_slash[0];
++            out_path[++len] = '\0';
++         }
++      }
++      else if (len + 1 < size)
++      {
++         out_path[  len] = '/';
++         out_path[++len] = '\0';
++      }
++   }
++
++   len += strlcpy(out_path + len, path, size - len);
++   return len;
++}
