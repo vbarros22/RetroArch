@@ -1,0 +1,35 @@
+diff --git a/libretro/Makefile b/libretro/Makefile
+index 29b57da..cc10b6d 100644
+--- a/libretro/Makefile
++++ b/libretro/Makefile
+@@ -1,3 +1,6 @@
++# link-time optimisation, off where the frontend links a static archive
++LTO ?= -flto
++
+ DEBUG = 0
+ 
+ ifeq ($(platform),)
+@@ -181,6 +184,8 @@ else ifeq ($(platform), wiiu)
+ 	CFLAGS += -DGEKKO -DWIIU -DHW_RVL -mrvl -mcpu=750 -meabi -mhard-float -D__ppc__ -DMSB_FIRST
+ 	STATIC_LINKING=1
+ 	FLAGS += -DMSB_FIRST
++	# ar keeps LTO objects unindexed, and the frontend links the archive
++	LTO :=
+ 
+ # Nintendo Switch (libtransistor)
+ else ifeq ($(platform), switch)
+@@ -667,11 +672,11 @@ ifneq (,$(findstring msvc,$(platform)))
+    CFLAGS   += -MT
+    CXXFLAGS += -MT
+ endif
+-   CFLAGS   += -O2 -flto -DNDEBUG
+-   CXXFLAGS += -O2 -flto -DNDEBUG
++   CFLAGS   += -O2 $(LTO) -DNDEBUG
++   CXXFLAGS += -O2 $(LTO) -DNDEBUG
+ endif
+ 
+-LDFLAGS += $(fpic) $(SHARED) -flto
++LDFLAGS += $(fpic) $(SHARED) $(LTO)
+ FLAGS += $(fpic) 
+ FLAGS += $(INCFLAGS)
+ FLAGS += $(EXTRA_INCLUDES) 
