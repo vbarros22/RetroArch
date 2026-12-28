@@ -90,8 +90,6 @@ Cores marked "not yet" build and are in the package but have not been checked on
 *Os núcleos "not yet" estão no pacote, mas ainda não foram testados no console.*
 
 ### Known issues / Problemas conhecidos
-- **Thumbnails do not download**: libretro's thumbnail server has been serving an empty index since 20 Nov 2026, for every platform. They will come back when the server does.
-  *As capas não baixam: o servidor da libretro está vazio desde 20/11/2026, para todas as plataformas.*
 - PlayStation: shaders turn off the zero-copy path and cost speed.
 - Modified launchers that check for game updates in the background (some launchiine builds) can freeze the console when RetroArch switches games or cores. Opening RetroArch from the official Wii U Menu works.
   *Launchers modificados que verificam atualizações de jogos em segundo plano (algumas versões do launchiine) podem travar o console na troca de jogo ou núcleo. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
