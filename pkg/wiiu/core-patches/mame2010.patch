@@ -1,3 +1,25 @@
+diff --git a/full.mri b/full.mri
+index 39e8991..5fb9c2f 100644
+--- a/full.mri
++++ b/full.mri
+@@ -99,5 +99,6 @@ ADDLIB obj/retro/libutil.a
+ ADDLIB obj/retro/libexpat.a 
+ ADDLIB obj/retro/libsoftfloat.a 
+ ADDLIB obj/retro/libocore.a
++ADDLIB obj/retro/libz.a
+ SAVE
+ END
+diff --git a/src/osd/retro/miniwork.c b/src/osd/retro/miniwork.c
+index 2e72655..da44ed8 100644
+--- a/src/osd/retro/miniwork.c
++++ b/src/osd/retro/miniwork.c
+@@ -163,3 +163,6 @@ void osd_work_item_release(osd_work_item *item)
+ {
+ 	free(item);
+ }
++
++/* retromain.c reads it; the Wii U builds this file, not retrowork.c */
++int mosd_num_processors = 0;
 diff --git a/wiiu-deps/libretro.h b/wiiu-deps/libretro.h
 deleted file mode 100644
 index 16c274a..0000000
