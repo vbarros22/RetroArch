@@ -26,32 +26,6 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 - **Arcade: the FinalBurn Neo core with all arcade drivers** is in the package (no consoles). System 16B, System 18 and PGM draw on two CPU cores.
   *Arcade: o FinalBurn Neo com todos os drivers de arcade entra no pacote (sem os consoles). System 16B, System 18 e PGM desenham em dois núcleos do processador.*
 
-### New in 0.5 / Novidades da 0.5
-- **PlayStation: lit 3D models have the right colours.** The green tint in Bloody Roar 2 and the red one in Tobal 2 and Resident Evil came from the PS1 geometry engine reading its light colour matrix in the wrong byte order on the Wii U.
-  *PlayStation: os modelos 3D iluminados têm as cores certas. A tinta verde no Bloody Roar 2 e a vermelha no Tobal 2 e no Resident Evil vinham da leitura da matriz de cor da luz na ordem de bytes errada.*
-- **Online Updater: Overlays and Databases download and extract.** Network data arrived with 32-byte pieces out of date (a Wii U cache issue); every download now arrives intact.
-  *Atualizador online: Overlays e Databases baixam e extraem. Os dados da rede chegavam com pedaços de 32 bytes desatualizados; agora todo download chega íntegro.*
-- **PlayStation: switching to the old unai renderer no longer crashes.** It does not work on the Wii U, so it stays off.
-  *PlayStation: trocar para o renderizador antigo do unai não trava mais; ele não funciona no Wii U e fica desligado.*
-- **PlayStation: no more thin lines at the edges of the picture** with bilinear filtering on.
-  *PlayStation: sem as linhas finas nas bordas da imagem com o filtro bilinear ligado.*
-
-### New in 0.4 / Novidades da 0.4
-- **PlayStation is much faster.** The frame is shown straight from the PS1's video memory, with no conversion or copy, and the core draws with the unai renderer. Bloody Roar 2 runs at 60 fps; in fast-forward the core is 17–25% faster than the earlier Aroma core (Ploggy's measurements).
-  *PlayStation muito mais rápido: a imagem sai direto da memória de vídeo do PS1, sem conversão nem cópia, e o núcleo desenha com o renderizador unai.*
-- **Crash Team Racing no longer freezes the console.** The CD read-ahead thread froze it on loading screens; it is now off on the Wii U.
-  *O CTR não trava mais o console: a leitura antecipada do CD travava nas telas de carregamento e agora fica desligada no Wii U.*
-- **PlayStation audio no longer crackles**: the AX audio buffer holds 128 ms.
-  *O áudio do PlayStation não estala mais.*
-- The "content loaded" notification shows the **right core name**.
-  *A notificação ao abrir um jogo mostra o nome certo do núcleo.*
-- PlayStation games in `.chd` are read from the SD card.
-  *Jogos de PS1 em `.chd` são lidos direto do cartão.*
-- **71 cores**, up from 24: Ploggy's list, with more consoles, computers (C64, Amstrad CPC, ZX Spectrum, MSX, PC-88, X1, Thomson…) and ports (Quake, Quake II, Cannonball, Flashback…).
-  *71 núcleos, contra 24: mais consoles, computadores e ports.*
-- Exiting through HOME saves the configuration, and a core that is missing from the card is no longer launched.
-  *Sair pelo HOME salva a configuração, e um núcleo que falta no cartão não é mais aberto.*
-
 ### PlayStation tips / Dicas para PlayStation
 - Use `.chd` images.
 - Keep the **Dynamic Recompiler** on.
