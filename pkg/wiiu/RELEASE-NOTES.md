@@ -20,10 +20,6 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
   *PlayStation: nada mais pisca depois de mudar uma opção. Mudar qualquer opção no meio do jogo religava o ajuste de troca de tela do Need for Speed III, e o painel piscava.*
 - **PlayStation: no more thin lines on screens drawn in place.** Logos and loading screens that redraw the picture on screen (240p) are copied instead of handed over while being drawn.
   *PlayStation: sem linhas finas nas telas redesenhadas no lugar. Logos e telas de loading (240p) que redesenham a imagem na tela passam a ser copiados.*
-- **PlayStation: the SPU thread is back on by default,** as in 0.5.
-  *PlayStation: a thread de áudio volta ligada por padrão, como na 0.5.*
-- **PlayStation: Need for Speed III no longer freezes during races.** A CD fix taken from another port ended a cancelled seek on Pause; it froze NFS III and is gone.
-  *PlayStation: o Need for Speed III não trava mais nas corridas. Uma correção de CD vinda de outro port encerrava uma busca cancelada no Pause; ela travava o NFS III e foi removida.*
 - **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a pixelated picture. It is off by default.
   *PlayStation: o Hi-Res Downscaling deixa os jogos 480i mais rápidos. O Bloody Roar 2 emula cerca de 30% mais rápido, com a imagem pixelada. Vem desligado.*
 - **PlayStation, from WiiUStation:** CD images are read 96 sectors at a time, `.chd` files made from plain `.iso` images (2048-byte sectors) load, F1 Championship Season 2000 gets its game fix, and Lammy's audio plays in the right byte order.
