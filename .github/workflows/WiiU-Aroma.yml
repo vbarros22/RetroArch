@@ -132,8 +132,8 @@ jobs:
           - { name: fuse,                repo: libretro/fuse-libretro,                  branch: master,     dir: ., cflags: '-std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion' }
           # hatari: no libretro Makefile on its main branch
           # - { name: hatari,              repo: libretro/hatari,                         branch: main,       dir: . }
-          # puae: its Wii U pthread shim no longer matches current wut's types
-          # - { name: puae,                repo: libretro/libretro-uae,                   branch: master,     dir: . }
+          # puae: core-patches/puae.patch swaps its old pthread shim for wut's
+          - { name: puae,                repo: libretro/libretro-uae,                   branch: master,     dir: . }
           - { name: quasi88,             repo: libretro/quasi88-libretro,               branch: master,     dir: . }
           - { name: x1,                  repo: libretro/xmil-libretro,                  branch: master,     dir: libretro }
           - { name: theodore,            repo: Zlika/theodore,                          branch: master,     dir: ., ref: 4d469ce0f71ee046ceb78cdbf8e9f18364aaa918 }

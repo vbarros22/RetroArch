@@ -1,0 +1,54 @@
+diff --git a/Makefile b/Makefile
+index e2eda9a..1e3756e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -176,7 +176,7 @@ else ifneq (,$(filter $(platform), ngc wii wiiu))
+    # otherwise zutil.h's <zlib.h> resolves to portlibs and its adler32/crc32
+    # prototypes conflict with our definitions.
+    CFLAGS += $(COMMONFLAGS) -I$(CORE_DIR)/libretro-common/include/compat/zlib
+-   CFLAGS += -I$(DEVKITPRO)/portlibs/ppc/include -I$(CORE_DIR)/deps-wiiu
++   CFLAGS += -I$(DEVKITPRO)/portlibs/ppc/include
+ 
+ # Nintendo Switch (libnx)
+ else ifeq ($(platform), libnx)
+diff --git a/retrodep/threaddep/thread.c b/retrodep/threaddep/thread.c
+index 1839f7b..f38c5ed 100644
+--- a/retrodep/threaddep/thread.c
++++ b/retrodep/threaddep/thread.c
+@@ -149,8 +149,9 @@ void uae_set_thread_priority (uae_thread_id *thread, int pri)
+ 
+ #ifdef WIIU
+ 
+-#include <wiiu_pthread.h>
+-#include <wiiu/os/semaphore.h>
++/* wut has pthreads; its semaphores keep the OS names */
++#include <pthread.h>
++#include <coreinit/semaphore.h>
+ 
+ #else /* WIIU */
+ 
+diff --git a/retrodep/threaddep/thread.h b/retrodep/threaddep/thread.h
+index a3777bf..a474267 100644
+--- a/retrodep/threaddep/thread.h
++++ b/retrodep/threaddep/thread.h
+@@ -36,8 +36,9 @@ STATIC_INLINE void uae_wait_thread (uae_thread_id tid)
+ #else /* WIN32 */
+ 
+ #ifdef WIIU
+-#include <wiiu_pthread.h>
+-#include <wiiu/os/semaphore.h>
++/* wut has pthreads; its semaphores keep the OS names */
++#include <pthread.h>
++#include <coreinit/semaphore.h>
+ 
+ typedef struct {
+     OSSemaphore *sem;
+@@ -73,7 +74,7 @@ STATIC_INLINE void uae_sem_wait (uae_sem_t *sem)
+     int retval;
+ 
+     if (!sem || !sem->sem)
+-        return -1;
++        return;
+ 
+         while ((retval = OSWaitSemaphore(sem->sem)) == -1) {}
+ }
