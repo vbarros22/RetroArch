@@ -1,5 +1,5 @@
 diff --git a/src/lib/util/chd.c b/src/lib/util/chd.c
-index 627467e..41342b9 100644
+index 627467e..9fad888 100644
 --- a/src/lib/util/chd.c
 +++ b/src/lib/util/chd.c
 @@ -1,698 +1,727 @@
@@ -937,7 +937,7 @@ index 627467e..41342b9 100644
 +	/* decoded in place, without a copy */
 +	if (buffer == NULL && chd->have_avconfig)
 +	{
-+		const UINT8 *cache = rchd_hunk_cache(chd->rchd);
++		const uint8_t *cache = rchd_hunk_cache(chd->rchd);
 +		if (cache == NULL)
 +			return CHDERR_DECOMPRESSION_ERROR;
 +		return av_unpack(chd, cache);
