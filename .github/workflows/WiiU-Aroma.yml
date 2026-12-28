@@ -115,6 +115,7 @@ jobs:
           - { name: neocd,               repo: libretro/neocd_libretro,                 branch: master,     dir: ., ref: 9e9ad181bed60f84f9cff02c03617b41e8a31cfe }
           # geolith: needs zlib, absent from the devkitPPC image
           # - { name: geolith,             repo: libretro/geolith-libretro,               branch: master,     dir: libretro }
+          - { name: mame2010,         repo: libretro/mame2010-libretro,          branch: master,     dir: . }
           - { name: mame2000,            repo: libretro/mame2000-libretro,              branch: master,     dir: . }
           - { name: mame2003_midway,     repo: libretro/mame2003_midway,                branch: master,     dir: . }
           - { name: genesis_plus_gx_wide, repo: libretro/Genesis-Plus-GX-Wide,           branch: main,       dir: . }
@@ -166,7 +167,7 @@ jobs:
           # - { name: fixgb,               repo: libretro/fixGB,                          branch: master,     dir: . }
           - { name: bluemsx,          repo: libretro/blueMSX-libretro,           branch: master,     dir: . }
           # bennugd: a CMake build; its static libraries are merged into one .a
-          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON' }
+          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON -DCMAKE_C_FLAGS=-Wno-error' }
     steps:
     - name: Tools
       if: ${{ !inputs.cores || contains(format(',{0},', inputs.cores), format(',{0},', matrix.name)) }}
