@@ -12,6 +12,16 @@
 Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
 
 ### New in 0.6 / Novidades da 0.6
+- **Sharper picture on the GamePad.** In-game, the GamePad gets the game drawn at its own 854x480 instead of the TV picture shrunk. With the menu open it shows the TV picture, menu included.
+  *Imagem mais nítida no GamePad. Durante o jogo, o GamePad recebe o jogo desenhado na resolução dele (854x480), em vez da imagem da TV encolhida. Com o menu aberto, mostra a imagem da TV, com o menu.*
+- **Box art downloads work.** The thumbnail updater now uses https and reads the libretro-thumbnails repositories on GitHub, since thumbnails.libretro.com answers 404 for every image.
+  *As capas voltaram a baixar. O atualizador de miniaturas usa https e busca nos repositórios libretro-thumbnails do GitHub, porque o thumbnails.libretro.com responde 404 para todas as imagens.*
+- **PlayStation: no more flickering after changing an option.** Changing any option mid-game turned Need for Speed III's flip fix back on and its HUD flickered.
+  *PlayStation: nada mais pisca depois de mudar uma opção. Mudar qualquer opção no meio do jogo religava o ajuste de troca de tela do Need for Speed III, e o painel piscava.*
+- **PlayStation: no more thin lines on screens drawn in place.** Logos and loading screens that redraw the picture on screen (240p) are copied instead of handed over while being drawn.
+  *PlayStation: sem linhas finas nas telas redesenhadas no lugar. Logos e telas de loading (240p) que redesenham a imagem na tela passam a ser copiados.*
+- **PlayStation: the SPU thread is back on by default,** as in 0.5.
+  *PlayStation: a thread de áudio volta ligada por padrão, como na 0.5.*
 - **PlayStation: Need for Speed III no longer freezes during races.** A CD fix taken from another port ended a cancelled seek on Pause; it froze NFS III and is gone.
   *PlayStation: o Need for Speed III não trava mais nas corridas. Uma correção de CD vinda de outro port encerrava uma busca cancelada no Pause; ela travava o NFS III e foi removida.*
 - **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a pixelated picture. It is off by default.
@@ -85,8 +95,8 @@ Cores marked "not yet" build and are in the package but have not been checked on
 - PlayStation: shaders turn off the zero-copy path and cost speed.
 - Modified launchers that check for game updates in the background (some launchiine builds) can freeze the console when RetroArch switches games or cores. Opening RetroArch from the official Wii U Menu works.
   *Launchers modificados que verificam atualizações de jogos em segundo plano (algumas versões do launchiine) podem travar o console na troca de jogo ou núcleo. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
-- PlayStation: the Need for Speed III loading screens flash on the Wii U (cosmetic; the game runs fine).
-  *PlayStation: as telas de loading do Need for Speed III piscam no Wii U (só visual; o jogo roda bem).*
+- PlayStation: the Need for Speed III loading screens do not show completely on the Wii U (cosmetic; the game runs fine). Some 480i logo screens can show thin lines.
+  *PlayStation: as telas de loading do Need for Speed III não aparecem inteiras no Wii U (só visual; o jogo roda bem). Algumas telas de logo em 480i podem mostrar linhas finas.*
 - Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
 - Sound can hiccup for a moment when a core starts (seen in mGBA and Tactics Ogre).
 - Savestate thumbnails can show odd colours (this also happens on PC).
