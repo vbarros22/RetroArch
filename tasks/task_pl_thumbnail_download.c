@@ -251,9 +251,26 @@ static bool task_pl_thumbnail_get_thumbnail_paths(
    raw_url[0]     = '\0';
 
    /* Generate remote path */
+#ifdef HAVE_SSL
+   {
+      /* thumbnails.libretro.com answers 404 for every image; the same
+       * files are in the libretro-thumbnails repos, one per system with
+       * spaces as underscores */
+      char repo[256];
+      char *c;
+      strlcpy(repo, system_name, sizeof(repo));
+      for (c = repo; *c; c++)
+         if (*c == ' ')
+            *c = '_';
+      snprintf(raw_url, raw_url_len,
+            "https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s",
+            repo, sub_dir, img_name);
+   }
+#else
    snprintf(raw_url, raw_url_len, "%s/%s/%s/%s",
          FILE_PATH_CORE_THUMBNAILS_URL,
          system_name, sub_dir, img_name);
+#endif
 
    if (!raw_url || !*raw_url)
    {
