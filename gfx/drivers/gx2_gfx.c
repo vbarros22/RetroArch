@@ -477,19 +477,6 @@ static void gfx_display_wiiu_draw(gfx_display_ctx_draw_t *draw,
       switch(draw->pipeline_id)
       {
          case VIDEO_SHADER_MENU:
-            GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLE_STRIP,
-                  draw->coords->vertices, 0, 1);
-            GX2SetShader(&ribbon_stars_shader);
-            GX2SetAttribBuffer(0, wiiu->vertex_cache_tex.size
-                  * sizeof(*wiiu->vertex_cache_tex.v),
-                  sizeof(*wiiu->vertex_cache_tex.v), wiiu->vertex_cache_tex.v);
-            GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLE_STRIP,
-                  wiiu->ribbon_vertices, wiiu->ribbon_offset, 1);
-            GX2SetBlendControl(GX2_RENDER_TARGET_0, GX2_BLEND_MODE_SRC_ALPHA, GX2_BLEND_MODE_INV_SRC_ALPHA,
-                  GX2_BLEND_COMBINE_MODE_ADD,
-                  GX2_ENABLE,          GX2_BLEND_MODE_SRC_ALPHA, GX2_BLEND_MODE_INV_SRC_ALPHA,
-                  GX2_BLEND_COMBINE_MODE_ADD);
-            break;
          case VIDEO_SHADER_MENU_2:
             GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLE_STRIP, draw->coords->vertices,
                   0, 1);
@@ -666,45 +653,6 @@ static void gfx_display_wiiu_draw_pipeline(
    switch(draw->pipeline_id)
    {
       case VIDEO_SHADER_MENU:
-         {
-            /* The sheet on the GPU from the mesh in place; the dust here */
-            const gfx_display_mesh_t *mesh = p_disp->effect_mesh;
-            const float *ribbon            = gfx_display_ribbon_data(p_disp);
-            unsigned first;
-            if (     !mesh || !ribbon || !mesh->positions
-                  || mesh->vertex_count <= GFX_DISPLAY_RIBBON_STAR_VERTICES)
-               return;
-            first = mesh->vertex_count - GFX_DISPLAY_RIBBON_STAR_VERTICES;
-            wiiu_mesh_positions(wiiu, mesh);
-            if (!wiiu->ribbon_vertices)
-            {
-               unsigned i;
-               tex_shader_vertex_t *vertices;
-               if (wiiu->vertex_cache_tex.current
-                     + GFX_DISPLAY_RIBBON_STAR_VERTICES
-                     > (unsigned)wiiu->vertex_cache_tex.size)
-                  return;
-               wiiu->ribbon_offset   = wiiu->vertex_cache_tex.current;
-               wiiu->ribbon_vertices = GFX_DISPLAY_RIBBON_STAR_VERTICES;
-               vertices = wiiu->vertex_cache_tex.v + wiiu->ribbon_offset;
-               for (i = 0; i < GFX_DISPLAY_RIBBON_STAR_VERTICES; i++)
-                  gfx_display_ribbon_vertex(ribbon,
-                        mesh->positions + (first + i) * 2,
-                        (float*)&vertices[i], &vertices[i].color.r);
-               GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER,
-                     vertices,
-                     GFX_DISPLAY_RIBBON_STAR_VERTICES * sizeof(*vertices));
-               wiiu->vertex_cache_tex.current += GFX_DISPLAY_RIBBON_STAR_VERTICES;
-            }
-            draw->coords->vertices = first;
-            GX2SetAttribBuffer(0, mesh->vertex_count * 2 * sizeof(float),
-                  2 * sizeof(float), mesh->positions);
-         }
-         GX2SetBlendControl(GX2_RENDER_TARGET_0, GX2_BLEND_MODE_ONE,
-               GX2_BLEND_MODE_ONE, GX2_BLEND_COMBINE_MODE_ADD,
-               GX2_ENABLE, GX2_BLEND_MODE_ZERO, GX2_BLEND_MODE_ONE,
-               GX2_BLEND_COMBINE_MODE_ADD);
-         break;
       case VIDEO_SHADER_MENU_2:
          if (!(ca = gfx_display_effect_coords(p_disp)))
             return;
@@ -1407,7 +1355,6 @@ static void *gx2_init(const video_info_t *video)
    GX2InitShader(&sprite_shader);
    GX2InitShader(&ribbon_simple_shader);
    GX2InitShader(&ribbon_shader);
-   GX2InitShader(&ribbon_stars_shader);
    GX2InitShader(&bokeh_shader);
    GX2InitShader(&snow_shader);
    GX2InitShader(&snow_simple_shader);
@@ -2048,7 +1995,6 @@ static void gx2_free(void *data)
    GX2DestroyShader(&sprite_shader);
    GX2DestroyShader(&ribbon_simple_shader);
    GX2DestroyShader(&ribbon_shader);
-   GX2DestroyShader(&ribbon_stars_shader);
    GX2DestroyShader(&bokeh_shader);
    GX2DestroyShader(&snow_shader);
    GX2DestroyShader(&snow_simple_shader);
