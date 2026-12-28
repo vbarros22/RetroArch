@@ -20,8 +20,7 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
   *PlayStation: nada mais pisca depois de mudar uma opção. Mudar qualquer opção no meio do jogo religava o ajuste de troca de tela do Need for Speed III, e o painel piscava.*
 - **PlayStation: no more thin lines on screens drawn in place.** Logos and loading screens that redraw the picture on screen (240p) are copied instead of handed over while being drawn.
   *PlayStation: sem linhas finas nas telas redesenhadas no lugar. Logos e telas de loading (240p) que redesenham a imagem na tela passam a ser copiados.*
-- **PlayStation: Hi-Res Downscaling makes 480i games faster.** Bloody Roar 2 emulates about 30% faster with it on, at the cost of a pixelated picture. It is off by default.
-  *PlayStation: o Hi-Res Downscaling deixa os jogos 480i mais rápidos. O Bloody Roar 2 emula cerca de 30% mais rápido, com a imagem pixelada. Vem desligado.*
+- **PlayStation: Hi-Res Downscaling is faster.** The option draws high-resolution games (480i) at 320x240, which lightens the load and improves performance at the cost of a less sharp picture. The frame now goes to the GPU directly instead of being copied. It is off by default.
 - **PlayStation, from WiiUStation:** CD images are read 96 sectors at a time, `.chd` files made from plain `.iso` images (2048-byte sectors) load, F1 Championship Season 2000 gets its game fix, and Lammy's audio plays in the right byte order.
   *PlayStation, vindo do WiiUStation: leitura do CD em blocos de 96 setores, `.chd` feitos de `.iso` abrem, correção para o F1 Championship Season 2000 e o áudio do Lammy na ordem de bytes certa.*
 - **Arcade: the FinalBurn Neo core with all arcade drivers** is in the package (no consoles). System 16B, System 18 and PGM draw on two CPU cores.
