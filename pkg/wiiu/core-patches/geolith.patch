@@ -1,3 +1,20 @@
+diff --git a/deps/libretro-common/include/libchdr/libchdr_zlib.h b/deps/libretro-common/include/libchdr/libchdr_zlib.h
+index e01b024..d7e1a00 100644
+--- a/deps/libretro-common/include/libchdr/libchdr_zlib.h
++++ b/deps/libretro-common/include/libchdr/libchdr_zlib.h
+@@ -15,7 +15,12 @@
+ 
+ #include <stdint.h>
+ 
++#ifdef WIIU
++/* no zlib in the Wii U frontend; the bundled miniz has its names */
++#include <miniz.h>
++#else
+ #include <zlib.h>
++#endif
+ #include "coretypes.h"
+ #include "chd.h"
+ 
 diff --git a/libretro/Makefile b/libretro/Makefile
 index 29b57da..cc10b6d 100644
 --- a/libretro/Makefile
