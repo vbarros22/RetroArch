@@ -89,8 +89,6 @@ Cores marked "not yet" build and are in the package but have not been checked on
 - PlayStation: shaders turn off the zero-copy path and cost speed.
 - A modified launchiine build can freeze the console when RetroArch switches games or cores. The issue is in that launchiine build, not in RetroArch, and is under investigation. Opening RetroArch from the official Wii U Menu works.
   *Uma versão modificada do launchiine pode travar o console na troca de jogo ou núcleo. O problema está nessa versão do launchiine, não no RetroArch, e está sendo investigado. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
-- PlayStation: the Need for Speed III loading screens do not show completely on the Wii U (cosmetic; the game runs fine). Some 480i logo screens can show thin lines.
-  *PlayStation: as telas de loading do Need for Speed III não aparecem inteiras no Wii U (só visual; o jogo roda bem). Algumas telas de logo em 480i podem mostrar linhas finas.*
 - Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
 - Sound can hiccup for a moment when a core starts (seen in mGBA and Tactics Ogre).
 - Savestate thumbnails can show odd colours (this also happens on PC).
