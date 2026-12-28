@@ -9,7 +9,7 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 > **Made with AI.** The code changes in this fork were written by
 > [Claude](https://www.anthropic.com/claude), Anthropic's AI model, working with
 > [vbarros22](https://github.com/vbarros22), who tests every build on a real Wii U and decides
-> what ships. Reports and fixes are welcome; please check a problem on hardware before reporting it.
+> what ships. Reports and fixes are welcome.
 
 > This is not a libretro release. Report problems here, not to libretro.
 
@@ -20,8 +20,8 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 3. Put your BIOS files in `retroarch/cores/system/` (PlayStation: `scph5501.bin`).
 4. Open **RetroArch** from the Wii U Menu.
 
-Use the official Wii U Menu or launchiine: some modified launchers that check for game updates
-in the background freeze the console when RetroArch switches cores.
+Some modified launchers that check for game updates in the background can freeze the console
+when RetroArch switches games or cores. Opening RetroArch from the official Wii U Menu works.
 
 ## Building
 
@@ -45,8 +45,7 @@ you can, a UDP log: run `escutar-log.ps1` (in the zip) on a PC on the same netwo
 - [notaz](https://github.com/notaz/pcsx_rearmed) and the PCSX ReARMed contributors, and
   [pcercuei](https://github.com/pcercuei/lightrec) for lightrec.
 - [WiiUStation](https://github.com/cassiojsl/WiiUStation), for PlayStation CD, CHD and game fixes.
-- [FinalBurn Neo](https://github.com/finalburnneo/FBNeo) and the
-  [libretro-thumbnails](https://github.com/libretro-thumbnails) contributors.
+- The [libretro-thumbnails](https://github.com/libretro-thumbnails) contributors, for the box art.
 - Everyone who tested and reported on GBAtemp.
 
 ## License
