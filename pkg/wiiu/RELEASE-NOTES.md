@@ -33,6 +33,8 @@ Full guide (Portuguese): `LEIA-ME-WiiU.md` in the zip.
   *O Fast Lighting vem ligado e mantém os jogos pesados a 60 fps. Deixe o Lighting Effects ligado: desligá-lo ganha pouco e estraga a imagem em alguns jogos (Crash).*
 - Leave **Skip every 2nd line** and **Frameskip** off: on the Wii U they show striped lines or cap the game at 30 fps.
   *Deixe "Skip every 2nd line" e o Frameskip desligados: mostram listras ou prendem o jogo a 30 fps.*
+- **Hi-Res Downscaling** makes high-resolution games (480i) faster, at the cost of a less sharp picture. Turn it on if one of them runs slow.
+  *O Hi-Res Downscaling deixa os jogos em alta resolução (480i) mais rápidos, com a imagem menos nítida. Ligue se algum deles ficar lento.*
 - **Threaded Rendering** and **CD read-ahead** are always off on the Wii U: both hang the console.
 
 ### Cores included / Núcleos incluídos (72)
