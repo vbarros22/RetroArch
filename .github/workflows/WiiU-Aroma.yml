@@ -165,6 +165,8 @@ jobs:
           # fixgb / fixnes: standalone ports (OpenAL), not libretro builds
           # - { name: fixgb,               repo: libretro/fixGB,                          branch: master,     dir: . }
           - { name: bluemsx,          repo: libretro/blueMSX-libretro,           branch: master,     dir: . }
+          # bennugd: a CMake build; its static libraries are merged into one .a
+          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON' }
     steps:
     - name: Tools
       if: ${{ !inputs.cores || contains(format(',{0},', inputs.cores), format(',{0},', matrix.name)) }}
@@ -173,6 +175,8 @@ jobs:
         apt-get install -y --no-install-recommends git ca-certificates
         case "${{ matrix.args }}" in *REGEN_HEADERS*) \
           apt-get install -y --no-install-recommends perl gcc g++ libc6-dev ;; esac
+        if [ -n "${{ matrix.cmake }}" ]; then
+          apt-get install -y --no-install-recommends cmake make; fi
     - uses: actions/checkout@v4
       if: ${{ !inputs.cores || contains(format(',{0},', inputs.cores), format(',{0},', matrix.name)) }}
       with:
@@ -201,6 +205,18 @@ jobs:
       run: |
         export PATH="$PATH:$DEVKITPRO/tools/bin:$DEVKITPPC/bin"
         cd "src/${{ matrix.dir }}"
+        if [ -n "${{ matrix.cmake }}" ]; then
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake \
+            -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake }}
+          cmake --build build --target ${{ matrix.name }}_libretro -j$(nproc)
+          # one archive: the core and every static library it was built with
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          M="$GITHUB_WORKSPACE/out/${{ matrix.name }}_libretro_wiiu.a"
+          { echo "create $M"
+            find build -name '*.a' | sort | sed 's/^/addlib /'
+            echo save; echo end; } | powerpc-eabi-ar -M
+          exit 0
+        fi
         MF=Makefile
         for m in Makefile.libretro makefile.libretro; do [ -f $m ] && MF=$m && break; done
         # -mwup is gone from current devkitPPC; several Makefiles still pass it
