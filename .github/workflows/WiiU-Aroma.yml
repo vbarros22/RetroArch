@@ -168,7 +168,7 @@ jobs:
           # - { name: fixgb,               repo: libretro/fixGB,                          branch: master,     dir: . }
           - { name: bluemsx,          repo: libretro/blueMSX-libretro,           branch: master,     dir: . }
           # bennugd: a CMake build; its static libraries are merged into one .a
-          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON', cflags: '-Wno-error -DSOMAXCONN=5' }
+          - { name: bennugd,          repo: diekleinekuh/BennuGD_libretro,       branch: master,     dir: ., cmake: '-DUSE_WOLFSSL=ON', cflags: '-Wno-error -DWOLFSSL_NO_SOCK' }
     steps:
     - name: Tools
       if: ${{ !inputs.cores || contains(format(',{0},', inputs.cores), format(',{0},', matrix.name)) }}
