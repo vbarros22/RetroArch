@@ -20,8 +20,8 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 3. Put your BIOS files in `retroarch/cores/system/` (PlayStation: `scph5501.bin`).
 4. Open **RetroArch** from the Wii U Menu.
 
-Some modified launchers that check for game updates in the background can freeze the console
-when RetroArch switches games or cores. Opening RetroArch from the official Wii U Menu works.
+A modified launchiine build can freeze the console when RetroArch switches games or cores. The
+issue is in that launchiine build and is under investigation; the official Wii U Menu works.
 
 ## Building
 
