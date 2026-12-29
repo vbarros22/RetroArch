@@ -17,6 +17,20 @@ index 1aa93c9..91391a9 100644
  
  
  include(FetchContent)
+diff --git a/core/include/arrange.h b/core/include/arrange.h
+index d60e43a..a0a225d 100644
+--- a/core/include/arrange.h
++++ b/core/include/arrange.h
+@@ -42,7 +42,8 @@
+         defined(__ppc__) || \
+         defined(__POWERPC__) || \
+         defined(_M_PPC) || \
+-        defined(__sparc__)
++        defined(__sparc__) || \
++        (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+         #define __BYTEORDER  __BIG_ENDIAN
+     #else
+         #define __BYTEORDER  __LIL_ENDIAN
 diff --git a/libretro/CMakeLists.txt b/libretro/CMakeLists.txt
 index d5e5faa..c299e24 100644
 --- a/libretro/CMakeLists.txt
@@ -58,6 +72,20 @@ index c896057..7a44e6e 100644
  set(THREADS_PREFER_PTHREAD_FLAG ON)
  find_package(Threads REQUIRED)
  
+diff --git a/libretro/sdl-libretro/include/SDL_endian.h b/libretro/sdl-libretro/include/SDL_endian.h
+index 068da91..8f11c0b 100644
+--- a/libretro/sdl-libretro/include/SDL_endian.h
++++ b/libretro/sdl-libretro/include/SDL_endian.h
+@@ -47,7 +47,8 @@
+     defined(__m68k__) || defined(mc68000) || defined(_M_M68K) || \
+     (defined(__MIPS__) && defined(__MISPEB__)) || \
+     defined(__ppc__) || defined(__POWERPC__) || defined(_M_PPC) || \
+-    defined(__sparc__)
++    defined(__sparc__) || \
++    (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+ #define SDL_BYTEORDER	SDL_BIG_ENDIAN
+ #else
+ #define SDL_BYTEORDER	SDL_LIL_ENDIAN
 diff --git a/libretro/sdl_mixer-libretro/CMakeLists.txt b/libretro/sdl_mixer-libretro/CMakeLists.txt
 index 20a70a4..294fabb 100644
 --- a/libretro/sdl_mixer-libretro/CMakeLists.txt
