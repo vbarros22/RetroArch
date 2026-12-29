@@ -8103,9 +8103,13 @@ XMB_NOINLINE static void xmb_draw_bg(
             md.program = GFX_MESH_PROGRAM_BLEND;
             break;
          case XMB_SHADER_PIPELINE_RIBBON:
+#ifndef WIIU
             md.program = GFX_MESH_PROGRAM_RIBBON;
             mesh       = ribbon_mesh;
             break;
+#endif
+            /* Wii U: the full ribbon hangs or blanks GX2, so it is
+             * drawn as the simplified one (issue #1) */
          case XMB_SHADER_PIPELINE_SIMPLE_RIBBON:
             /* The sheet alone: the grid comes before the dust */
             md.program      = GFX_MESH_PROGRAM_RIBBON_SIMPLE;
