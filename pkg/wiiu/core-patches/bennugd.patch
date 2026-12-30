@@ -167,10 +167,10 @@ index 4db7ec6..6beed23 100644
  
      if ( instance_destroy_hook_count )
 diff --git a/core/bgdrtm/src/interpreter.c b/core/bgdrtm/src/interpreter.c
-index 9d46047..7b089f4 100644
+index 9d46047..c4d6b8a 100644
 --- a/core/bgdrtm/src/interpreter.c
 +++ b/core/bgdrtm/src/interpreter.c
-@@ -1,2116 +1,2145 @@
+@@ -1,2116 +1,2171 @@
 -/*
 - *  Copyright © 2006-2019 SplinterGU (Fenix/Bennugd)
 - *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -2370,6 +2370,20 @@ index 9d46047..7b089f4 100644
 +
 +/* ---------------------------------------------------------------------- */
 +
++#if defined(WIIU)
++#include <coreinit/time.h>
++/* TEMP: system calls that take long */
++static void wiiu_slow( const char * name, INSTANCE * r, int * ptr, OSTime t0 )
++{
++    unsigned ms = (unsigned)OSTicksToMilliseconds( OSGetTime() - t0 );
++    if ( ms >= 200 )
++    {
++        fprintf( stderr, "[bennu-slow] %s %ums in %s pc=%u\n", name ? name : "?", ms, r->proc->name ? r->proc->name : "?", (unsigned)( ptr - r->code ) );
++        fflush( stderr );
++    }
++}
++#endif
++
 +int instance_go_all() {
 +
 +    INSTANCE * i = NULL;
@@ -2692,7 +2706,13 @@ index 9d46047..7b089f4 100644
 +                    exit( 0 );
 +                }
 +                r->stack_ptr -= p->params;
++#if defined(WIIU)
++                { OSTime wiiu_t0 = OSGetTime();
++#endif
 +                *r->stack_ptr = ( *p->func )( r, r->stack_ptr );
++#if defined(WIIU)
++                wiiu_slow( p->name, r, ptr, wiiu_t0 ); }
++#endif
 +#if defined(WIIU)
 +                /* TEMP: who asked to quit */
 +                if ( must_exit ) { fprintf( stderr, "[bennu-exit] call in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
@@ -2708,7 +2728,13 @@ index 9d46047..7b089f4 100644
 +                    exit( 0 );
 +                }
 +                r->stack_ptr -= p->params;
++#if defined(WIIU)
++                { OSTime wiiu_t0 = OSGetTime();
++#endif
 +                ( *p->func )( r, r->stack_ptr );
++#if defined(WIIU)
++                wiiu_slow( p->name, r, ptr, wiiu_t0 ); }
++#endif
 +#if defined(WIIU)
 +                if ( must_exit ) { fprintf( stderr, "[bennu-exit] proc in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
 +#endif
@@ -4474,10 +4500,20 @@ index d5e5faa..c299e24 100644
      ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
      ${libretro-common_SOURCE_DIR}/string/stdstring.c
 diff --git a/libretro/libretro.c b/libretro/libretro.c
-index 337073d..bdd5029 100644
+index 337073d..85897f9 100644
 --- a/libretro/libretro.c
 +++ b/libretro/libretro.c
-@@ -783,6 +783,13 @@ void retro_init(void)
+@@ -1,6 +1,9 @@
+ #include "libco.h"
+ #include "libco.h"
+ #include "libretro.h"
++#ifdef WIIU
++#include <coreinit/time.h>
++#endif
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <string.h>
+@@ -783,6 +786,13 @@ void retro_init(void)
      last_av_info.geometry.base_height  = libretro_height;
      last_av_info.geometry.max_width    = libretro_width;
      last_av_info.geometry.max_height   = libretro_height;
@@ -4491,7 +4527,30 @@ index 337073d..bdd5029 100644
      last_av_info.geometry.aspect_ratio = 0.0f;
      last_av_info.timing.sample_rate = 44100;
      last_av_info.timing.fps = 60;
-@@ -986,7 +993,9 @@ void retro_run(void)
+@@ -958,7 +968,22 @@ void retro_run(void)
+         }
+     }
+ 
++#ifdef WIIU
++    /* TEMP: where each frame spends its time */
++    static OSTime wiiu_last = 0;
++    static unsigned wiiu_runs = 0, wiiu_bgd_max = 0, wiiu_vid_max = 0;
++    OSTime wiiu_t0 = OSGetTime();
++#endif
+     co_switch(bgd_thread);
++#ifdef WIIU
++    {
++        unsigned ms = (unsigned)OSTicksToMilliseconds(OSGetTime() - wiiu_t0);
++        if (ms > wiiu_bgd_max)
++            wiiu_bgd_max = ms;
++        if (ms >= 200)
++            log_cb(RETRO_LOG_INFO, "[bennu-run] slow game step %ums\n", ms);
++    }
++#endif
+     SDL_Surface* s = SDL_GetVideoSurface();
+     if (video_cb && s)
+     {
+@@ -986,7 +1011,9 @@ void retro_run(void)
              if (fps_value>last_av_info.timing.fps)
              {
                  last_av_info.timing.fps = fps_value;
@@ -4501,7 +4560,7 @@ index 337073d..bdd5029 100644
              }
  
              if (last_av_info.timing.sample_rate != sample_rate)
-@@ -995,6 +1004,9 @@ void retro_run(void)
+@@ -995,6 +1022,9 @@ void retro_run(void)
                  submit_new_avinfo = true;
              }
  
@@ -4511,6 +4570,40 @@ index 337073d..bdd5029 100644
              if (submit_new_avinfo)
              {
                  environ_cb(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &last_av_info);
+@@ -1014,8 +1044,33 @@ void retro_run(void)
+             retro_enable_frame_limiter = false;
+         }
+ 
++#ifdef WIIU
++        {
++            OSTime wiiu_v0 = OSGetTime();
++            unsigned ms;
++            video_cb(s->pixels, s->w, s->h, s->pitch);
++            ms = (unsigned)OSTicksToMilliseconds(OSGetTime() - wiiu_v0);
++            if (ms > wiiu_vid_max)
++                wiiu_vid_max = ms;
++        }
++#else
+         video_cb(s->pixels, s->w, s->h, s->pitch);
++#endif
++    }
++#ifdef WIIU
++    else
++        log_cb(RETRO_LOG_INFO, "[bennu-run] no surface\n");
++    wiiu_runs++;
++    if (OSTicksToMilliseconds(OSGetTime() - wiiu_last) >= 3000)
++    {
++        log_cb(RETRO_LOG_INFO, "[bennu-run] %u frames, game max %ums, video max %ums, %dx%d\n",
++              wiiu_runs, wiiu_bgd_max, wiiu_vid_max, s ? s->w : 0, s ? s->h : 0);
++        wiiu_last = OSGetTime();
++        wiiu_runs = 0;
++        wiiu_bgd_max = 0;
++        wiiu_vid_max = 0;
+     }
++#endif
+ 
+     if (!use_audio_callback)
+     {
 diff --git a/libretro/sdl-libretro/CMakeLists.txt b/libretro/sdl-libretro/CMakeLists.txt
 index c896057..7a44e6e 100644
 --- a/libretro/sdl-libretro/CMakeLists.txt
