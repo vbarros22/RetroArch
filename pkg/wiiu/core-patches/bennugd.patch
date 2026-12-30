@@ -178,6 +178,40 @@ index c896057..7a44e6e 100644
  set(THREADS_PREFER_PTHREAD_FLAG ON)
  find_package(Threads REQUIRED)
  
+diff --git a/libretro/sdl-libretro/include/SDL_config.h b/libretro/sdl-libretro/include/SDL_config.h
+index 8c97c5a..3665932 100644
+--- a/libretro/sdl-libretro/include/SDL_config.h
++++ b/libretro/sdl-libretro/include/SDL_config.h
+@@ -67,7 +67,12 @@
+ #define SDL_HAS_64BIT_TYPE 1
+ 
+ /* Endianness */
++/* the host order: 4321 on the Wii U (WAV headers, S16SYS audio) */
++#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
++#define SDL_BYTEORDER 4321
++#else
+ #define SDL_BYTEORDER 1234
++#endif
+ 
+ /* Comment this if you want to build without any C library requirements */
+ #define HAVE_LIBC 1
+diff --git a/libretro/sdl-libretro/include/SDL_config_libretro.h b/libretro/sdl-libretro/include/SDL_config_libretro.h
+index 2be1626..4240ad7 100644
+--- a/libretro/sdl-libretro/include/SDL_config_libretro.h
++++ b/libretro/sdl-libretro/include/SDL_config_libretro.h
+@@ -56,7 +56,12 @@
+ #define SDL_HAS_64BIT_TYPE 1
+ /* Endianness */
+ //#undef SDL_BYTEORDER
++/* the host order: 4321 on the Wii U (WAV headers, S16SYS audio) */
++#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
++#define SDL_BYTEORDER 4321
++#else
+ #define SDL_BYTEORDER 1234
++#endif
+ 
+ /* Comment this if you want to build without any C library requirements */
+ //#undef HAVE_LIBC
 diff --git a/libretro/sdl-libretro/include/SDL_endian.h b/libretro/sdl-libretro/include/SDL_endian.h
 index 068da91..8f11c0b 100644
 --- a/libretro/sdl-libretro/include/SDL_endian.h
