@@ -226,6 +226,20 @@ index 068da91..8f11c0b 100644
  #define SDL_BYTEORDER	SDL_BIG_ENDIAN
  #else
  #define SDL_BYTEORDER	SDL_LIL_ENDIAN
+diff --git a/libretro/sdl-libretro/src/audio/SDL_audio.c b/libretro/sdl-libretro/src/audio/SDL_audio.c
+index a4a9721..a4f4687 100644
+--- a/libretro/sdl-libretro/src/audio/SDL_audio.c
++++ b/libretro/sdl-libretro/src/audio/SDL_audio.c
+@@ -158,7 +158,8 @@ int SDL_OpenAudio(SDL_AudioSpec *desired, SDL_AudioSpec *obtained)
+ 
+ 	// This is what libretro expects
+ 	current_audio->spec.channels = 2;
+-	current_audio->spec.format = AUDIO_S16;	
++	/* RetroArch takes int16 in the host's order */
++	current_audio->spec.format = AUDIO_S16SYS;	
+ 	current_audio->spec.freq = desired->freq;
+ 	current_audio->spec.samples = 1024;
+ 	SDL_CalculateAudioSpec(&current_audio->spec);
 diff --git a/libretro/sdl_mixer-libretro/CMakeLists.txt b/libretro/sdl_mixer-libretro/CMakeLists.txt
 index 20a70a4..294fabb 100644
 --- a/libretro/sdl_mixer-libretro/CMakeLists.txt
@@ -281,3 +295,16 @@ index 0000000..60135d6
 +   len += strlcpy(out_path + len, path, size - len);
 +   return len;
 +}
+diff --git a/modules/mod_sound/mod_sound.c b/modules/mod_sound/mod_sound.c
+index b655daf..4a9623b 100644
+--- a/modules/mod_sound/mod_sound.c
++++ b/modules/mod_sound/mod_sound.c
+@@ -183,7 +183,7 @@ static int sound_init()
+         else
+             audio_rate = 11025;
+ 
+-        audio_format = AUDIO_S16;
++        audio_format = AUDIO_S16SYS;
+         audio_channels = GLODWORD( mod_sound, SOUND_MODE ) + 1;
+         audio_buffers = 1024 * audio_rate / 22050;
+ 
