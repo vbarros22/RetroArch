@@ -167,10 +167,10 @@ index 4db7ec6..6beed23 100644
  
      if ( instance_destroy_hook_count )
 diff --git a/core/bgdrtm/src/interpreter.c b/core/bgdrtm/src/interpreter.c
-index 9d46047..2ae8563 100644
+index 9d46047..9506f4c 100644
 --- a/core/bgdrtm/src/interpreter.c
 +++ b/core/bgdrtm/src/interpreter.c
-@@ -1,2116 +1,2223 @@
+@@ -1,2116 +1,2260 @@
 -/*
 - *  Copyright © 2006-2019 SplinterGU (Fenix/Bennugd)
 - *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -2327,6 +2327,7 @@ index 9d46047..2ae8563 100644
 +#include "instance.h"
 +#include "offsets.h"
 +#include "xstrings.h"
++#include "arrange.h"
 +
 +#include <assert.h>
 +
@@ -2431,6 +2432,36 @@ index 9d46047..2ae8563 100644
 +    {
 +        fprintf( stderr, "[bennu-slow] %s %ums in %s pc=%u\n", name ? name : "?", ms, r->proc->name ? r->proc->name : "?", (unsigned)( ptr - r->code ) );
 +        fflush( stderr );
++    }
++}
++#endif
++
++#if __BYTEORDER == __BIG_ENDIAN
++/* Type info given to SAVE, LOAD, SORT... lives in the data segment, which
++ * stays little endian: hand the function a swapped copy */
++#define BE_TYPES_MAX 64
++static DCB_TYPEDEF be_types_buf[2][BE_TYPES_MAX];
++
++static void be_fix_types( SYSPROC * p, int * params )
++{
++    const char * pt = p->paramtypes;
++    int slot = 0, used = 0, i, k, n;
++    DCB_TYPEDEF * t;
++
++    for ( ; pt && pt[slot]; slot++ )
++    {
++        if ( pt[slot] != 'V' || !pt[slot + 1] || !pt[slot + 2] || used >= 2 ) continue;
++        n = params[slot + 2];
++        if ( n <= 0 || n > BE_TYPES_MAX || !params[slot + 1] ) continue;
++        t = be_types_buf[used++];
++        memcpy( t, ptr_from_int( params[slot + 1] ), sizeof( DCB_TYPEDEF ) * n );
++        for ( i = 0; i < n; i++ )
++        {
++            for ( k = 0; k < MAX_TYPECHUNKS; k++ ) ARRANGE_DWORD( &t[i].Count[k] );
++            ARRANGE_DWORD( &t[i].Members );
++        }
++        params[slot + 1] = ( int ) int_from_ptr( t );
++        slot += 2;
 +    }
 +}
 +#endif
@@ -2758,6 +2789,9 @@ index 9d46047..2ae8563 100644
 +                    exit( 0 );
 +                }
 +                r->stack_ptr -= p->params;
++#if __BYTEORDER == __BIG_ENDIAN
++                if ( p->paramtypes && strchr( p->paramtypes, 'V' ) ) be_fix_types( p, ( int * ) r->stack_ptr );
++#endif
 +#if defined(WIIU)
 +                { OSTime wiiu_t0 = OSGetTime(); wiiu_enter( p->name, r, ptr );
 +#endif
@@ -2780,6 +2814,9 @@ index 9d46047..2ae8563 100644
 +                    exit( 0 );
 +                }
 +                r->stack_ptr -= p->params;
++#if __BYTEORDER == __BIG_ENDIAN
++                if ( p->paramtypes && strchr( p->paramtypes, 'V' ) ) be_fix_types( p, ( int * ) r->stack_ptr );
++#endif
 +#if defined(WIIU)
 +                { OSTime wiiu_t0 = OSGetTime(); wiiu_enter( p->name, r, ptr );
 +#endif
