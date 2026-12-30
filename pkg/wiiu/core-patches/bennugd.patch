@@ -17,6 +17,18 @@ index 1aa93c9..91391a9 100644
  
  
  include(FetchContent)
+diff --git a/core/bgdrtm/src/dcbr.c b/core/bgdrtm/src/dcbr.c
+index b295589..cdeebf9 100644
+--- a/core/bgdrtm/src/dcbr.c
++++ b/core/bgdrtm/src/dcbr.c
+@@ -228,6 +228,7 @@ int dcb_load_from( file * fp, const char * filename, int offset )
+     ARRANGE_DWORD( &dcb.data.NLocVars );
+     ARRANGE_DWORD( &dcb.data.NLocStrings );
+     ARRANGE_DWORD( &dcb.data.NGloVars );
++    ARRANGE_DWORD( &dcb.data.NVarSpaces ); /* left out: big-endian hosts read a huge count */
+ 
+     ARRANGE_DWORD( &dcb.data.SGlobal );
+     ARRANGE_DWORD( &dcb.data.SLocal );
 diff --git a/core/include/arrange.h b/core/include/arrange.h
 index d60e43a..a0a225d 100644
 --- a/core/include/arrange.h
