@@ -18,10 +18,86 @@ index 1aa93c9..91391a9 100644
  
  include(FetchContent)
 diff --git a/core/bgdrtm/src/dcbr.c b/core/bgdrtm/src/dcbr.c
-index b295589..cdeebf9 100644
+index b295589..d158027 100644
 --- a/core/bgdrtm/src/dcbr.c
 +++ b/core/bgdrtm/src/dcbr.c
-@@ -228,6 +228,7 @@ int dcb_load_from( file * fp, const char * filename, int offset )
+@@ -191,6 +191,75 @@ int dcb_load( const char * filename )
+ 
+ /* ---------------------------------------------------------------------- */
+ 
++#if __BYTEORDER == __BIG_ENDIAN
++/* The data segments are stored little-endian: swap every value in place,
++ * walking the variables' types. Returns the bytes one value of the type
++ * takes. */
++
++static uint32_t arrange_vars( uint8_t * base, DCB_VAR * vars, uint32_t count );
++
++static uint32_t arrange_type( uint8_t * p, DCB_TYPEDEF * t )
++{
++    uint32_t count = 1, size = 0, i;
++    int n = 0;
++
++    for ( ;; )
++    {
++        switch ( t->BaseType[n] )
++        {
++            case TYPE_FLOAT:
++            case TYPE_INT:
++            case TYPE_DWORD:
++            case TYPE_POINTER:
++            case TYPE_STRING:
++                for ( i = 0; i < count; i++ ) ARRANGE_DWORD( ( uint32_t * )( p + 4 * i ) );
++                return 4 * count;
++
++            case TYPE_WORD:
++            case TYPE_SHORT:
++                for ( i = 0; i < count; i++ ) ARRANGE_WORD( ( uint16_t * )( p + 2 * i ) );
++                return 2 * count;
++
++            case TYPE_BYTE:
++            case TYPE_SBYTE:
++            case TYPE_CHAR:
++                return count;
++
++            case TYPE_ARRAY:
++                count *= t->Count[n];
++                if ( ++n >= MAX_TYPECHUNKS ) return 0;
++                continue;
++
++            case TYPE_STRUCT:
++                if ( t->Members >= dcb.data.NVarSpaces ) return 0;
++                for ( i = 0; i < count; i++ )
++                    size += arrange_vars( p + size, dcb.varspace_vars[t->Members],
++                                          dcb.varspace[t->Members].NVars );
++                return size;
++
++            default:
++                return 0;
++        }
++    }
++}
++
++/* Returns the end of the last variable: the size of a struct of them */
++static uint32_t arrange_vars( uint8_t * base, DCB_VAR * vars, uint32_t count )
++{
++    uint32_t end = 0, n, s;
++
++    if ( !base || !vars ) return 0;
++    for ( n = 0; n < count; n++ )
++    {
++        s = arrange_type( base + vars[n].Offset, &vars[n].Type );
++        if ( vars[n].Offset + s > end ) end = vars[n].Offset + s;
++    }
++    return end;
++}
++#endif
++
++/* ---------------------------------------------------------------------- */
++
+ DCB_VAR * read_and_arrange_varspace( file * fp, int count )
+ {
+     int n, n1;
+@@ -228,6 +297,7 @@ int dcb_load_from( file * fp, const char * filename, int offset )
      ARRANGE_DWORD( &dcb.data.NLocVars );
      ARRANGE_DWORD( &dcb.data.NLocStrings );
      ARRANGE_DWORD( &dcb.data.NGloVars );
@@ -29,6 +105,24 @@ index b295589..cdeebf9 100644
  
      ARRANGE_DWORD( &dcb.data.SGlobal );
      ARRANGE_DWORD( &dcb.data.SLocal );
+@@ -519,6 +589,17 @@ int dcb_load_from( file * fp, const char * filename, int offset )
+         if ( sdcb.Params ) file_read( fp, sysproc_code_ref[n].ParamTypes, sdcb.Params ) ;
+     }
+ 
++#if __BYTEORDER == __BIG_ENDIAN
++    /* Global, local, private and public data to native order */
++    arrange_vars( globaldata, dcb.glovar, dcb.data.NGloVars );
++    arrange_vars( localdata, dcb.locvar, dcb.data.NLocVars );
++    for ( n = 0 ; n < dcb.data.NProcs ; n++ )
++    {
++        arrange_vars( ( uint8_t * )procs[n].pridata, dcb.proc[n].privar, dcb.proc[n].data.NPriVars );
++        arrange_vars( ( uint8_t * )procs[n].pubdata, dcb.proc[n].pubvar, dcb.proc[n].data.NPubVars );
++    }
++#endif
++
+     sysprocs_fixup();
+ 
+     mainproc = procdef_get_by_name( "MAIN" );
 diff --git a/core/include/arrange.h b/core/include/arrange.h
 index d60e43a..a0a225d 100644
 --- a/core/include/arrange.h
