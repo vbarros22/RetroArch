@@ -123,11 +123,54 @@ index b295589..d158027 100644
      sysprocs_fixup();
  
      mainproc = procdef_get_by_name( "MAIN" );
+diff --git a/core/bgdrtm/src/instance.c b/core/bgdrtm/src/instance.c
+index 4db7ec6..6beed23 100644
+--- a/core/bgdrtm/src/instance.c
++++ b/core/bgdrtm/src/instance.c
+@@ -595,11 +595,38 @@ void instance_destroy_all( INSTANCE * except )
+  *      None
+  */
+ 
++#if defined(WIIU)
++/* TEMP: last processes that died */
++static char wiiu_dead_name[16][40];
++static int wiiu_dead_id[16];
++static unsigned wiiu_dead_pos = 0;
++
++void wiiu_dead_dump( void )
++{
++    unsigned k;
++    for ( k = 0; k < 16; k++ )
++    {
++        unsigned j = ( wiiu_dead_pos + k ) & 15;
++        if ( wiiu_dead_name[j][0] ) fprintf( stderr, "[bennu-exit] died %s id=%d\n", wiiu_dead_name[j], wiiu_dead_id[j] );
++    }
++    fflush( stderr );
++}
++#endif
++
+ void instance_destroy( INSTANCE * r )
+ {
+     INSTANCE * father, * bigbro, * smallbro;
+     int n ;
+ 
++#if defined(WIIU)
++    {
++        unsigned j = wiiu_dead_pos++ & 15;
++        strncpy( wiiu_dead_name[j], r->proc && r->proc->name ? r->proc->name : "?", 39 );
++        wiiu_dead_name[j][39] = 0;
++        wiiu_dead_id[j] = LOCDWORD( r, PROCESS_ID );
++    }
++#endif
++
+     LOCDWORD( r, STATUS ) = STATUS_RUNNING;
+ 
+     if ( instance_destroy_hook_count )
 diff --git a/core/bgdrtm/src/interpreter.c b/core/bgdrtm/src/interpreter.c
-index 9d46047..e748f09 100644
+index 9d46047..7b089f4 100644
 --- a/core/bgdrtm/src/interpreter.c
 +++ b/core/bgdrtm/src/interpreter.c
-@@ -1,2116 +1,2130 @@
+@@ -1,2116 +1,2145 @@
 -/*
 - *  Copyright © 2006-2019 SplinterGU (Fenix/Bennugd)
 - *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -2403,6 +2446,14 @@ index 9d46047..e748f09 100644
 +    }
 +
 +instance_go_all_exit:
++#if defined(WIIU)
++    /* TEMP: why the game ended */
++    {
++        extern void wiiu_dead_dump( void );
++        fprintf( stderr, "[bennu-exit] loop end must_exit=%d alive=%d value=%d\n", must_exit, first_instance ? 1 : 0, exit_value );
++        wiiu_dead_dump();
++    }
++#endif
 +
 +    return exit_value;
 +
@@ -2642,6 +2693,10 @@ index 9d46047..e748f09 100644
 +                }
 +                r->stack_ptr -= p->params;
 +                *r->stack_ptr = ( *p->func )( r, r->stack_ptr );
++#if defined(WIIU)
++                /* TEMP: who asked to quit */
++                if ( must_exit ) { fprintf( stderr, "[bennu-exit] call in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
++#endif
 +                r->stack_ptr++;
 +                ptr += 2;
 +                break;
@@ -2654,6 +2709,9 @@ index 9d46047..e748f09 100644
 +                }
 +                r->stack_ptr -= p->params;
 +                ( *p->func )( r, r->stack_ptr );
++#if defined(WIIU)
++                if ( must_exit ) { fprintf( stderr, "[bennu-exit] proc in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
++#endif
 +                ptr += 2;
 +                break;
 +
