@@ -4473,6 +4473,44 @@ index d5e5faa..c299e24 100644
      ${libretro-common_SOURCE_DIR}/file/file_path_io.c
      ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
      ${libretro-common_SOURCE_DIR}/string/stdstring.c
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 337073d..bdd5029 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -783,6 +783,13 @@ void retro_init(void)
+     last_av_info.geometry.base_height  = libretro_height;
+     last_av_info.geometry.max_width    = libretro_width;
+     last_av_info.geometry.max_height   = libretro_height;
++#ifdef WIIU
++    /* Room for later mode changes: a driver reinit can hang on Wii U */
++    if (last_av_info.geometry.max_width < 1280)
++        last_av_info.geometry.max_width = 1280;
++    if (last_av_info.geometry.max_height < 720)
++        last_av_info.geometry.max_height = 720;
++#endif
+     last_av_info.geometry.aspect_ratio = 0.0f;
+     last_av_info.timing.sample_rate = 44100;
+     last_av_info.timing.fps = 60;
+@@ -986,7 +993,9 @@ void retro_run(void)
+             if (fps_value>last_av_info.timing.fps)
+             {
+                 last_av_info.timing.fps = fps_value;
++#ifndef WIIU
+                 submit_new_avinfo = true;
++#endif
+             }
+ 
+             if (last_av_info.timing.sample_rate != sample_rate)
+@@ -995,6 +1004,9 @@ void retro_run(void)
+                 submit_new_avinfo = true;
+             }
+ 
++#ifdef WIIU
++            log_cb(RETRO_LOG_INFO, "Video %dx%d, fps %d, rate %d, reinit %d\n", s->w, s->h, fps_value, sample_rate, submit_new_avinfo ? 1 : 0);
++#endif
+             if (submit_new_avinfo)
+             {
+                 environ_cb(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &last_av_info);
 diff --git a/libretro/sdl-libretro/CMakeLists.txt b/libretro/sdl-libretro/CMakeLists.txt
 index c896057..7a44e6e 100644
 --- a/libretro/sdl-libretro/CMakeLists.txt
