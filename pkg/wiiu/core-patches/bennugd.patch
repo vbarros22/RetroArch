@@ -167,10 +167,10 @@ index 4db7ec6..6beed23 100644
  
      if ( instance_destroy_hook_count )
 diff --git a/core/bgdrtm/src/interpreter.c b/core/bgdrtm/src/interpreter.c
-index 9d46047..9506f4c 100644
+index 9d46047..b49d10f 100644
 --- a/core/bgdrtm/src/interpreter.c
 +++ b/core/bgdrtm/src/interpreter.c
-@@ -1,2116 +1,2260 @@
+@@ -1,2116 +1,2267 @@
 -/*
 - *  Copyright © 2006-2019 SplinterGU (Fenix/Bennugd)
 - *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -2439,8 +2439,8 @@ index 9d46047..9506f4c 100644
 +#if __BYTEORDER == __BIG_ENDIAN
 +/* Type info given to SAVE, LOAD, SORT... lives in the data segment, which
 + * stays little endian: hand the function a swapped copy */
-+#define BE_TYPES_MAX 64
-+static DCB_TYPEDEF be_types_buf[2][BE_TYPES_MAX];
++static DCB_TYPEDEF * be_types_buf[2];
++static int be_types_cap[2];
 +
 +static void be_fix_types( SYSPROC * p, int * params )
 +{
@@ -2452,7 +2452,14 @@ index 9d46047..9506f4c 100644
 +    {
 +        if ( pt[slot] != 'V' || !pt[slot + 1] || !pt[slot + 2] || used >= 2 ) continue;
 +        n = params[slot + 2];
-+        if ( n <= 0 || n > BE_TYPES_MAX || !params[slot + 1] ) continue;
++        if ( n <= 0 || !params[slot + 1] ) continue;
++        if ( n > be_types_cap[used] )
++        {
++            t = realloc( be_types_buf[used], sizeof( DCB_TYPEDEF ) * n );
++            if ( !t ) continue;
++            be_types_buf[used] = t;
++            be_types_cap[used] = n;
++        }
 +        t = be_types_buf[used++];
 +        memcpy( t, ptr_from_int( params[slot + 1] ), sizeof( DCB_TYPEDEF ) * n );
 +        for ( i = 0; i < n; i++ )
