@@ -34,6 +34,15 @@ Leave **Settings > Video > Output > Optimize for Wii U GamePad** off. That older
 softer, and the GamePad's own picture is turned off. It only helps if you play on the GamePad
 alone and want the menu sharper there.
 
+## PlayStation tips
+
+- Use `.chd` images.
+- Keep the **Dynamic Recompiler** on.
+- **Fast Lighting** is on by default and keeps heavy games at full speed. Keep **Lighting Effects** on: turning it off saves little and breaks the picture in some games (Crash).
+- Leave **Skip every 2nd line** and **Frameskip** off: on the Wii U they show striped lines or halve the game's speed.
+- **Hi-Res Downscaling** makes high-resolution games (480i) faster, at the cost of a less sharp picture. Turn it on if one of them runs slow.
+- **Threaded Rendering** and **CD read-ahead** are always off on the Wii U: both hang the console.
+
 ## Building
 
 The packages are built by the [Wii U (Aroma) workflow](.github/workflows/WiiU-Aroma.yml) on the
