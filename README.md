@@ -23,6 +23,16 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 A modified launchiine build can freeze the console when RetroArch switches games or cores. The
 issue is in that launchiine build and is under investigation; the official Wii U Menu works.
 
+## GamePad picture
+
+In-game, the TV is drawn at its own resolution and the GamePad gets its own picture at 854x480,
+so both screens are sharp. With the menu open, the GamePad shows the TV picture.
+
+Leave **Settings > Video > Output > Optimize for Wii U GamePad** off. That older option draws a single
+1708x960 picture for both screens: the GamePad looks good, but the TV picture is scaled up and
+softer, and the GamePad's own picture is turned off. It only helps if you play on the GamePad
+alone and want the menu sharper there.
+
 ## Building
 
 The packages are built by the [Wii U (Aroma) workflow](.github/workflows/WiiU-Aroma.yml) on the
