@@ -76,8 +76,8 @@ Cores marked "not yet" build and are in the package but have not been checked on
   *Hacks e traduções não entram pela busca automática: use a Busca manual.*
 - **Arcade: FinalBurn Neo and MAME 2003-Plus are slow** in heavier games (Slipstream). The arcade cores are straight ports, with no Wii U optimisations yet.
   *Arcade: FinalBurn Neo e MAME 2003-Plus ficam lentos nos jogos mais pesados (Slipstream).*
-- **MAME 2010: Midway games with DCS sound hang** (Mortal Kombat 3, and likely the others on that sound board). Try MAME 2003 Midway for them.
-  *MAME 2010: jogos da Midway com som DCS travam (Mortal Kombat 3). Tente o MAME 2003 Midway para eles.*
+- **MAME 2010: Midway games with DCS sound hang** (Mortal Kombat 3, and likely the others on that sound board). Use MAME 2003 Midway for them: Mortal Kombat 3 plays well there, with its MAME 0.78 romset (`mk3.zip`), though its sound is quiet.
+  *MAME 2010: jogos da Midway com som DCS travam (Mortal Kombat 3). Use o MAME 2003 Midway para eles: o Mortal Kombat 3 roda bem nele, com o romset do MAME 0.78 (`mk3.zip`), mas com o som baixo.*
 - **BennuGD:** Reset does nothing (the core does not support it): use **Close Content** and load the game again. Savestates are not supported; the game's own save works. Streets of Rage Remake's extra video modes render at 640x480 and run slowly: keep the default, and restart the game after trying one.
   *BennuGD: o Reset não faz nada (o núcleo não suporta): use Fechar Conteúdo e abra de novo. Sem savestates; o save do próprio jogo funciona. Os modos de vídeo extras do Streets of Rage Remake desenham em 640x480 e ficam lentos: deixe o padrão e reinicie o jogo depois de testar um.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.
