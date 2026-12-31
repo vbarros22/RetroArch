@@ -6,7 +6,7 @@ para o RetroArch atual. Ele parte do trabalho do PR
 (port para o toolchain **wut**, carregamento de núcleos, menu HOME, libmocha),
 atualizado para o código de novembro de 2026 e testado em hardware.
 
-> Status: beta, testado num Wii U com Aroma. 72 núcleos; o que muda em
+> Status: beta, testado num Wii U com Aroma. 76 núcleos; o que muda em
 > cada versão e os problemas conhecidos estão em RELEASE-NOTES.md.
 
 ---
