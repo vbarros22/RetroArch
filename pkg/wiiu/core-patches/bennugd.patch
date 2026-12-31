@@ -4838,7 +4838,7 @@ index 0000000..60135d6
 +   return len;
 +}
 diff --git a/modules/mod_sound/mod_sound.c b/modules/mod_sound/mod_sound.c
-index b655daf..4a9623b 100644
+index b655daf..b021f75 100644
 --- a/modules/mod_sound/mod_sound.c
 +++ b/modules/mod_sound/mod_sound.c
 @@ -183,7 +183,7 @@ static int sound_init()
@@ -4850,3 +4850,25 @@ index b655daf..4a9623b 100644
          audio_channels = GLODWORD( mod_sound, SOUND_MODE ) + 1;
          audio_buffers = 1024 * audio_rate / 22050;
  
+@@ -539,6 +539,12 @@ static int load_wav( const char * filename )
+         return( 0 );
+     }
+ 
++    /* The sample is in memory now: close the file, so many sounds do not
++     * use up the system's open file limit (Wii U) */
++    file_close( fp );
++    SDL_FreeRW( h->rwops );
++    h->rwops = NULL;
++
+     return (( int ) int_from_ptr(h) );
+ }
+ 
+@@ -588,7 +594,7 @@ static int unload_wav( int id )
+     __sound_handle * h = (__sound_handle *) ptr_from_int(id);
+     if ( audio_initialized && id && h->hnd ) {
+         Mix_FreeChunk(( Mix_Chunk * ) h->hnd );
+-        file_close( h->rwops->hidden.unknown.data1 );
++        if ( h->rwops ) file_close( h->rwops->hidden.unknown.data1 );
+         sound_handle_free( h );
+     }
+     return ( 0 );
