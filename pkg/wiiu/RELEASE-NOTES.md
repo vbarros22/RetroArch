@@ -66,8 +66,8 @@ Cores marked "not yet" build and are in the package but have not been checked on
 
 ### Known issues / Problemas conhecidos
 - PlayStation: shaders turn off the zero-copy path and cost speed.
-- A modified launchiine build can freeze the console when RetroArch switches games or cores. The issue is in that launchiine build, not in RetroArch, and is under investigation. Opening RetroArch from the official Wii U Menu works.
-  *Uma versão modificada do launchiine pode travar o console na troca de jogo ou núcleo. O problema está nessa versão do launchiine, não no RetroArch, e está sendo investigado. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
+- A modified launchiine build can freeze the console when RetroArch switches games or cores, opens the HOME Menu, or quits (including a game's own Exit option). The issue is in that launchiine build, not in RetroArch, and is under investigation. Opening RetroArch from the official Wii U Menu works.
+  *Uma versão modificada do launchiine pode travar o console na troca de jogo ou núcleo, ao abrir o menu HOME ou ao sair do RetroArch (inclusive pela opção Sair de um jogo). O problema está nessa versão do launchiine, não no RetroArch, e está sendo investigado. Abrir o RetroArch pelo menu oficial do Wii U funciona.*
 - Sound can stutter when a PlayStation game drops below 60 fps. Bloody Roar 2 sits at 57–60 fps in fights (480i), the limit of drawing on the emulation core.
 - Sound can hiccup for a moment when a core starts (seen in mGBA and Tactics Ogre).
 - Savestate thumbnails can show odd colours (this also happens on PC).
@@ -80,22 +80,20 @@ Cores marked "not yet" build and are in the package but have not been checked on
   *MAME 2010: jogos da Midway com som DCS travam (Mortal Kombat 3). Use o MAME 2003 Midway para eles.*
 - **BennuGD:** Reset does nothing (the core does not support it): use **Close Content** and load the game again. Savestates are not supported; the game's own save works. Streets of Rage Remake's extra video modes render at 640x480 and run slowly: keep the default, and restart the game after trying one.
   *BennuGD: o Reset não faz nada (o núcleo não suporta): use Fechar Conteúdo e abra de novo. Sem savestates; o save do próprio jogo funciona. Os modos de vídeo extras do Streets of Rage Remake desenham em 640x480 e ficam lentos: deixe o padrão e reinicie o jogo depois de testar um.*
-- A core that asks to quit by itself (for example a BennuGD game's Exit option) can freeze the console. Use **Close Content** from the RetroArch menu instead.
-  *Um núcleo que pede para fechar sozinho (por exemplo a opção Sair de um jogo BennuGD) pode travar o console. Use Fechar Conteúdo no menu do RetroArch.*
 - PicoDrive takes longer than Genesis Plus GX to open Mega-CD games in CHD.
 - Do **not** use the online Core Updater: official cores are not built for this version.
 - External drives: FAT32 only.
 
 ### Next steps / Próximos passos
 - GamePad: the menu drawn sharp on the GamePad too, without softening the TV, so the Optimize for Wii U GamePad option is no longer needed.
-- Fix the freeze when a core quits by itself or the video drivers restart.
+- Fix the freeze when the video drivers restart (seen when a BennuGD game changed resolution; worked around in that core).
 - PlayStation: a core option to turn off the zero-copy video path, for games that show thin lines (Mortal Kombat Trilogy).
 - PlayStation: a faster software renderer for the Wii U CPU, so heavy 480i games (Bloody Roar 2) hold 60 fps.
 - Shaders: a precompiled shader pack, and zero-copy video with shaders on.
 - Arcade: more Wii U optimisations for FinalBurn Neo and MAME 2003-Plus.
 - Upstream: send the Wii U fixes to PCSX ReARMed and the Aroma port to libretro.
 
-*Menu nítido também no GamePad, sem perder nitidez na TV; correção do travamento quando um núcleo fecha sozinho; opção no PS1 para desligar o envio direto do vídeo (linhas finas no MK Trilogy); PS1 mais rápido nos jogos 480i; pacote de shaders; otimizações de arcade; e o envio das correções ao PCSX ReARMed e ao libretro.*
+*Menu nítido também no GamePad, sem perder nitidez na TV; correção do travamento quando os drivers de vídeo reiniciam; opção no PS1 para desligar o envio direto do vídeo (linhas finas no MK Trilogy); PS1 mais rápido nos jogos 480i; pacote de shaders; otimizações de arcade; e o envio das correções ao PCSX ReARMed e ao libretro.*
 
 ### Thanks / Agradecimentos
 - **Quarky**, for the Wii U port of RetroArch and the Wii U memory mapping in PCSX ReARMed that this build stands on.
