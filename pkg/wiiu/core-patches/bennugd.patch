@@ -123,54 +123,11 @@ index b295589..d158027 100644
      sysprocs_fixup();
  
      mainproc = procdef_get_by_name( "MAIN" );
-diff --git a/core/bgdrtm/src/instance.c b/core/bgdrtm/src/instance.c
-index 4db7ec6..6beed23 100644
---- a/core/bgdrtm/src/instance.c
-+++ b/core/bgdrtm/src/instance.c
-@@ -595,11 +595,38 @@ void instance_destroy_all( INSTANCE * except )
-  *      None
-  */
- 
-+#if defined(WIIU)
-+/* TEMP: last processes that died */
-+static char wiiu_dead_name[16][40];
-+static int wiiu_dead_id[16];
-+static unsigned wiiu_dead_pos = 0;
-+
-+void wiiu_dead_dump( void )
-+{
-+    unsigned k;
-+    for ( k = 0; k < 16; k++ )
-+    {
-+        unsigned j = ( wiiu_dead_pos + k ) & 15;
-+        if ( wiiu_dead_name[j][0] ) fprintf( stderr, "[bennu-exit] died %s id=%d\n", wiiu_dead_name[j], wiiu_dead_id[j] );
-+    }
-+    fflush( stderr );
-+}
-+#endif
-+
- void instance_destroy( INSTANCE * r )
- {
-     INSTANCE * father, * bigbro, * smallbro;
-     int n ;
- 
-+#if defined(WIIU)
-+    {
-+        unsigned j = wiiu_dead_pos++ & 15;
-+        strncpy( wiiu_dead_name[j], r->proc && r->proc->name ? r->proc->name : "?", 39 );
-+        wiiu_dead_name[j][39] = 0;
-+        wiiu_dead_id[j] = LOCDWORD( r, PROCESS_ID );
-+    }
-+#endif
-+
-     LOCDWORD( r, STATUS ) = STATUS_RUNNING;
- 
-     if ( instance_destroy_hook_count )
 diff --git a/core/bgdrtm/src/interpreter.c b/core/bgdrtm/src/interpreter.c
-index 9d46047..b49d10f 100644
+index 9d46047..d011404 100644
 --- a/core/bgdrtm/src/interpreter.c
 +++ b/core/bgdrtm/src/interpreter.c
-@@ -1,2116 +1,2267 @@
+@@ -1,2116 +1,2160 @@
 -/*
 - *  Copyright © 2006-2019 SplinterGU (Fenix/Bennugd)
 - *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -2371,71 +2328,6 @@ index 9d46047..b49d10f 100644
 +
 +/* ---------------------------------------------------------------------- */
 +
-+#if defined(WIIU)
-+#include <coreinit/time.h>
-+/* TEMP: watchdog that reports where the game hangs */
-+#include <pthread.h>
-+#include <coreinit/thread.h>
-+static volatile const char * wiiu_cur_name = NULL;
-+static volatile const char * wiiu_cur_proc = NULL;
-+static volatile unsigned wiiu_cur_pc = 0;
-+static volatile unsigned wiiu_calls = 0;
-+volatile unsigned wiiu_ops_all = 0;
-+volatile int wiiu_phase = 0;
-+static int wiiu_dog_on = 0;
-+
-+static void * wiiu_dog( void * arg )
-+{
-+    unsigned calls = 0, ops = 0, same = 0;
-+    (void)arg;
-+    for ( ;; )
-+    {
-+        OSSleepTicks( OSMillisecondsToTicks( 2000 ) );
-+        if ( wiiu_calls == calls && wiiu_ops_all == ops )
-+        {
-+            same++;
-+            fprintf( stderr, "[bennu-hang] %us stuck, %s %s pc=%u\n", same * 2,
-+                     wiiu_cur_name ? "inside" : "after", wiiu_cur_name ? (const char *)wiiu_cur_name : "-",
-+                     wiiu_cur_pc );
-+            fprintf( stderr, "[bennu-hang] process %s, phase %d\n", wiiu_cur_proc ? (const char *)wiiu_cur_proc : "?", wiiu_phase );
-+            fflush( stderr );
-+        }
-+        else
-+            same = 0;
-+        calls = wiiu_calls;
-+        ops = wiiu_ops_all;
-+    }
-+    return NULL;
-+}
-+
-+static void wiiu_enter( const char * name, INSTANCE * r, int * ptr )
-+{
-+    if ( !wiiu_dog_on )
-+    {
-+        pthread_t t;
-+        wiiu_dog_on = 1;
-+        pthread_create( &t, NULL, wiiu_dog, NULL );
-+    }
-+    wiiu_cur_proc = r->proc->name;
-+    wiiu_cur_pc = (unsigned)( ptr - r->code );
-+    wiiu_cur_name = name;
-+    wiiu_calls++;
-+}
-+
-+/* TEMP: system calls that take long */
-+static void wiiu_slow( const char * name, INSTANCE * r, int * ptr, OSTime t0 )
-+{
-+    unsigned ms = (unsigned)OSTicksToMilliseconds( OSGetTime() - t0 );
-+    wiiu_cur_name = NULL;
-+    wiiu_calls++;
-+    if ( ms >= 200 )
-+    {
-+        fprintf( stderr, "[bennu-slow] %s %ums in %s pc=%u\n", name ? name : "?", ms, r->proc->name ? r->proc->name : "?", (unsigned)( ptr - r->code ) );
-+        fflush( stderr );
-+    }
-+}
-+#endif
-+
 +#if __BYTEORDER == __BIG_ENDIAN
 +/* Type info given to SAVE, LOAD, SORT... lives in the data segment, which
 + * stays little endian: hand the function a swapped copy */
@@ -2549,14 +2441,6 @@ index 9d46047..b49d10f 100644
 +    }
 +
 +instance_go_all_exit:
-+#if defined(WIIU)
-+    /* TEMP: why the game ended */
-+    {
-+        extern void wiiu_dead_dump( void );
-+        fprintf( stderr, "[bennu-exit] loop end must_exit=%d alive=%d value=%d\n", must_exit, first_instance ? 1 : 0, exit_value );
-+        wiiu_dead_dump();
-+    }
-+#endif
 +
 +    return exit_value;
 +
@@ -2644,21 +2528,6 @@ index 9d46047..b49d10f 100644
 +            fflush(stdout);
 +        }
 +
-+#if defined(WIIU)
-+        /* TEMP: where a process runs without yielding a frame */
-+        {
-+            static unsigned int wiiu_ops = 0;
-+            wiiu_ops_all++;
-+            if ( !( ++wiiu_ops & 0x7FFFFF ) )
-+            {
-+                fprintf( stderr, "[bennu-trace] %s id=%d pc=%u op=%08X\n",
-+                         r->proc->name ? r->proc->name : "?",
-+                         LOCDWORD( r, PROCESS_ID ),
-+                         (unsigned)( ptr - r->code ), (unsigned)*ptr );
-+                fflush( stderr );
-+            }
-+        }
-+#endif
 +        switch ( *ptr )
 +        {
 +            /* No operation */
@@ -2799,17 +2668,7 @@ index 9d46047..b49d10f 100644
 +#if __BYTEORDER == __BIG_ENDIAN
 +                if ( p->paramtypes && strchr( p->paramtypes, 'V' ) ) be_fix_types( p, ( int * ) r->stack_ptr );
 +#endif
-+#if defined(WIIU)
-+                { OSTime wiiu_t0 = OSGetTime(); wiiu_enter( p->name, r, ptr );
-+#endif
 +                *r->stack_ptr = ( *p->func )( r, r->stack_ptr );
-+#if defined(WIIU)
-+                wiiu_slow( p->name, r, ptr, wiiu_t0 ); }
-+#endif
-+#if defined(WIIU)
-+                /* TEMP: who asked to quit */
-+                if ( must_exit ) { fprintf( stderr, "[bennu-exit] call in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
-+#endif
 +                r->stack_ptr++;
 +                ptr += 2;
 +                break;
@@ -2824,16 +2683,7 @@ index 9d46047..b49d10f 100644
 +#if __BYTEORDER == __BIG_ENDIAN
 +                if ( p->paramtypes && strchr( p->paramtypes, 'V' ) ) be_fix_types( p, ( int * ) r->stack_ptr );
 +#endif
-+#if defined(WIIU)
-+                { OSTime wiiu_t0 = OSGetTime(); wiiu_enter( p->name, r, ptr );
-+#endif
 +                ( *p->func )( r, r->stack_ptr );
-+#if defined(WIIU)
-+                wiiu_slow( p->name, r, ptr, wiiu_t0 ); }
-+#endif
-+#if defined(WIIU)
-+                if ( must_exit ) { fprintf( stderr, "[bennu-exit] proc in %s id=%d pc=%u sys=%u\n", r->proc->name ? r->proc->name : "?", LOCDWORD( r, PROCESS_ID ), (unsigned)( ptr - r->code ), (unsigned)ptr[1] ); fflush( stderr ); }
-+#endif
 +                ptr += 2;
 +                break;
 +
@@ -4596,20 +4446,10 @@ index d5e5faa..c299e24 100644
      ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
      ${libretro-common_SOURCE_DIR}/string/stdstring.c
 diff --git a/libretro/libretro.c b/libretro/libretro.c
-index 337073d..0976fdc 100644
+index 337073d..488bb80 100644
 --- a/libretro/libretro.c
 +++ b/libretro/libretro.c
-@@ -1,6 +1,9 @@
- #include "libco.h"
- #include "libco.h"
- #include "libretro.h"
-+#ifdef WIIU
-+#include <coreinit/time.h>
-+#endif
- #include <stdarg.h>
- #include <stdio.h>
- #include <string.h>
-@@ -783,6 +786,13 @@ void retro_init(void)
+@@ -783,6 +783,13 @@ void retro_init(void)
      last_av_info.geometry.base_height  = libretro_height;
      last_av_info.geometry.max_width    = libretro_width;
      last_av_info.geometry.max_height   = libretro_height;
@@ -4623,35 +4463,7 @@ index 337073d..0976fdc 100644
      last_av_info.geometry.aspect_ratio = 0.0f;
      last_av_info.timing.sample_rate = 44100;
      last_av_info.timing.fps = 60;
-@@ -958,7 +968,27 @@ void retro_run(void)
-         }
-     }
- 
-+#ifdef WIIU
-+    /* TEMP: where each frame spends its time */
-+    static OSTime wiiu_last = 0;
-+    static unsigned wiiu_runs = 0, wiiu_bgd_max = 0, wiiu_vid_max = 0;
-+    OSTime wiiu_t0 = OSGetTime();
-+    extern volatile int wiiu_phase;
-+    wiiu_phase = 1;
-+#endif
-     co_switch(bgd_thread);
-+#ifdef WIIU
-+    wiiu_phase = 2;
-+#endif
-+#ifdef WIIU
-+    {
-+        unsigned ms = (unsigned)OSTicksToMilliseconds(OSGetTime() - wiiu_t0);
-+        if (ms > wiiu_bgd_max)
-+            wiiu_bgd_max = ms;
-+        if (ms >= 200)
-+            log_cb(RETRO_LOG_INFO, "[bennu-run] slow game step %ums\n", ms);
-+    }
-+#endif
-     SDL_Surface* s = SDL_GetVideoSurface();
-     if (video_cb && s)
-     {
-@@ -986,7 +1016,9 @@ void retro_run(void)
+@@ -986,7 +993,9 @@ void retro_run(void)
              if (fps_value>last_av_info.timing.fps)
              {
                  last_av_info.timing.fps = fps_value;
@@ -4661,51 +4473,6 @@ index 337073d..0976fdc 100644
              }
  
              if (last_av_info.timing.sample_rate != sample_rate)
-@@ -995,6 +1027,9 @@ void retro_run(void)
-                 submit_new_avinfo = true;
-             }
- 
-+#ifdef WIIU
-+            log_cb(RETRO_LOG_INFO, "Video %dx%d, fps %d, rate %d, reinit %d\n", s->w, s->h, fps_value, sample_rate, submit_new_avinfo ? 1 : 0);
-+#endif
-             if (submit_new_avinfo)
-             {
-                 environ_cb(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &last_av_info);
-@@ -1014,8 +1049,34 @@ void retro_run(void)
-             retro_enable_frame_limiter = false;
-         }
- 
-+#ifdef WIIU
-+        {
-+            OSTime wiiu_v0 = OSGetTime();
-+            unsigned ms;
-+            video_cb(s->pixels, s->w, s->h, s->pitch);
-+            ms = (unsigned)OSTicksToMilliseconds(OSGetTime() - wiiu_v0);
-+            if (ms > wiiu_vid_max)
-+                wiiu_vid_max = ms;
-+        }
-+#else
-         video_cb(s->pixels, s->w, s->h, s->pitch);
-+#endif
-+    }
-+#ifdef WIIU
-+    else
-+        log_cb(RETRO_LOG_INFO, "[bennu-run] no surface\n");
-+    wiiu_phase = 0;
-+    wiiu_runs++;
-+    if (OSTicksToMilliseconds(OSGetTime() - wiiu_last) >= 3000)
-+    {
-+        log_cb(RETRO_LOG_INFO, "[bennu-run] %u frames, game max %ums, video max %ums, %dx%d\n",
-+              wiiu_runs, wiiu_bgd_max, wiiu_vid_max, s ? s->w : 0, s ? s->h : 0);
-+        wiiu_last = OSGetTime();
-+        wiiu_runs = 0;
-+        wiiu_bgd_max = 0;
-+        wiiu_vid_max = 0;
-     }
-+#endif
- 
-     if (!use_audio_callback)
-     {
 diff --git a/libretro/sdl-libretro/CMakeLists.txt b/libretro/sdl-libretro/CMakeLists.txt
 index c896057..7a44e6e 100644
 --- a/libretro/sdl-libretro/CMakeLists.txt
