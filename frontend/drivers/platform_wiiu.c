@@ -457,7 +457,7 @@ static int wiiu_dog(int argc, const char **argv)
 
 static void wiiu_dog_start(void)
 {
-   if (OSCreateThread(&wiiu_dog_thread, wiiu_dog, 0, NULL,
+   if (OSCreateThread(&wiiu_dog_thread, (OSThreadEntryPointFn)wiiu_dog, 0, NULL,
          wiiu_dog_stack + sizeof(wiiu_dog_stack), sizeof(wiiu_dog_stack),
          16, OS_THREAD_ATTRIB_AFFINITY_CPU2 | OS_THREAD_ATTRIB_DETACHED))
       OSResumeThread(&wiiu_dog_thread);
