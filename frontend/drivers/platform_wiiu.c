@@ -441,6 +441,7 @@ static void main_setup(void);
 static void get_arguments(int* argc, char*** argv);
 #ifndef IS_SALAMANDER
 static void main_loop(void);
+void gx2_final_shutdown(void);
 #endif
 static void main_teardown(void);
 
@@ -468,6 +469,7 @@ int main(int argc, char** argv)
    rarch_main(argc, argv, NULL);
    main_loop();
    main_exit(NULL);
+   gx2_final_shutdown();
 #endif /* IS_SALAMANDER */
 
    if (!ProcUIInShutdown())
