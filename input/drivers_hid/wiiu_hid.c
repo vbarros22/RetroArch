@@ -639,6 +639,9 @@ static void *wiiu_hid_init(void)
    if (!hid || !client)
       goto error;
 
+   /* Plugins that replace nsyshid (re_nsyshid) keep their state across
+    * apps: without a matching HIDTeardown() the next app never starts. */
+   HIDSetup();
    wiiu_hid_init_lists();
    wiiu_hid_start_polling_thread(hid);
    if (!hid->polling_thread)
@@ -652,7 +655,10 @@ static void *wiiu_hid_init(void)
 error:
    wiiu_hid_stop_polling_thread(hid);
    if (hid)
+   {
+      HIDTeardown();
       free(hid);
+   }
    if (client)
       free(client);
    return NULL;
@@ -666,6 +672,7 @@ static void wiiu_hid_free(const void *data)
       return;
 
    wiiu_hid_stop_polling_thread(hid);
+   HIDTeardown();
    if (hid->client)
       free(hid->client);
    free(hid);
