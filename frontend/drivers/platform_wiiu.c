@@ -474,12 +474,21 @@ int main(int argc, char** argv)
    {
       /* Final proc loop to negotiate shutdown */
       ProcUIStatus os_status;
+      bool menu_requested = false;
       while ((os_status = ProcUIProcessMessages(TRUE)) != PROCUI_STATUS_EXITING)
       {
-         /* If nobody has requested a new app already (e.g. a core switch), we'll still be in foreground
-          * We should exit to menu */
+         fprintf(stderr, "[Wii U] TEMP exit status %d, exec %d\n", (int)os_status, in_exec ? 1 : 0);
+         /* Still in foreground and no core launched: go to the menu.
+          * A launched core takes over by itself; asking for the menu
+          * too would race it. */
          if (os_status == PROCUI_STATUS_IN_FOREGROUND)
-            SYSLaunchMenu();
+         {
+            if (!in_exec && !menu_requested)
+            {
+               SYSLaunchMenu();
+               menu_requested = true;
+            }
+         }
             /* Core switch puts us here, we're good to release */
          else if (os_status == PROCUI_STATUS_RELEASE_FOREGROUND)
             ProcUIDrawDoneRelease();
@@ -821,7 +830,7 @@ static void deinit_filesystems(void)
 {
 #if defined(HAVE_LIBMOCHA)
    if (have_wfs_usb)
-      Mocha_UnmountFS("usb");
+      Mocha_UnmountFS("storage_usb");
 
 #if defined(HAVE_LIBFAT)
    if (have_libfat_usb)

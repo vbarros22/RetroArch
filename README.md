@@ -1,7 +1,7 @@
 # RetroArch for Wii U (Aroma)
 
 An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for the Wii U running
-[Aroma](https://aroma.foryour.cafe), with 72 cores and a PlayStation core tuned for the console.
+[Aroma](https://aroma.foryour.cafe), with 76 cores and a PlayStation core tuned for the console.
 
 **[Download the latest release](https://github.com/vbarros22/RetroArch/releases)** ·
 [Release notes](pkg/wiiu/RELEASE-NOTES.md) · [Setup guide (Portuguese)](pkg/wiiu/README.md)
