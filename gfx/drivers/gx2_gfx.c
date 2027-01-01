@@ -1253,10 +1253,6 @@ static uint32_t gx2_get_flags(void *data);
 static uintptr_t gx2_load_texture(void *video_data, void *data,
       bool threaded, enum texture_filter_type filter_type);
 
-/* GX2 stays up for the whole run: a second GX2Init in the same
- * process hangs the console after a driver reinit */
-static void *gx2_cmd_buffer;
-
 static void *gx2_init(const video_info_t *video)
 {
    unsigned i;
@@ -1276,22 +1272,16 @@ static void *gx2_init(const video_info_t *video)
    input_driver_video_window(INPUT_WINDOW_PLATFORM, NULL);
 
    /* video initialize */
-   RARCH_LOG("[GX2] TEMP init, GX2 up already: %d\n", gx2_cmd_buffer ? 1 : 0);
-   if (!gx2_cmd_buffer)
+   wiiu->cmd_buffer                = MEM2_alloc(0x400000, 0x40);
+   u32 init_attributes[]           =
    {
-      u32 init_attributes[9];
-      gx2_cmd_buffer     = MEM2_alloc(0x400000, 0x40);
-      init_attributes[0] = GX2_INIT_CMD_BUF_BASE;
-      init_attributes[1] = (u32)gx2_cmd_buffer;
-      init_attributes[2] = GX2_INIT_CMD_BUF_POOL_SIZE;
-      init_attributes[3] = 0x400000;
-      init_attributes[4] = GX2_INIT_ARGC;
-      init_attributes[5] = 0;
-      init_attributes[6] = GX2_INIT_ARGV;
-      init_attributes[7] = 0;
-      init_attributes[8] = GX2_INIT_END;
-      GX2Init(init_attributes);
-   }
+      GX2_INIT_CMD_BUF_BASE, (u32)wiiu->cmd_buffer,
+      GX2_INIT_CMD_BUF_POOL_SIZE, 0x400000,
+      GX2_INIT_ARGC, 0,
+      GX2_INIT_ARGV, 0,
+      GX2_INIT_END
+   };
+   GX2Init(init_attributes);
 
    wiiu->rgb32                     = video->rgb32;
 
@@ -1973,15 +1963,6 @@ static void gx2_views_draw(wiiu_video_t *wiiu, unsigned d)
    }
 }
 
-void gx2_final_shutdown(void)
-{
-   if (!gx2_cmd_buffer)
-      return;
-   GX2Shutdown();
-   MEM2_free(gx2_cmd_buffer);
-   gx2_cmd_buffer = NULL;
-}
-
 static void gx2_free(void *data)
 {
    wiiu_video_t *wiiu = (wiiu_video_t *) data;
@@ -2003,7 +1984,7 @@ static void gx2_free(void *data)
       GX2SetTVEnable(GX2_DISABLE);
       GX2SetDRCEnable(GX2_DISABLE);
    }
-   RARCH_LOG("[GX2] TEMP free, GX2 kept up\n");
+   GX2Shutdown();
 
    GX2DestroyShader(&frame_shader);
    MEM2_free(wiiu->bloom.v);
@@ -2033,6 +2014,7 @@ static void gx2_free(void *data)
       MEM2_free(wiiu->views.v);
 
    MEM2_free(wiiu->ctx_state);
+   MEM2_free(wiiu->cmd_buffer);
    MEM2_free(wiiu->texture_data);
    MEM2_free(wiiu->menu.texture.surface.image);
    if (wiiu->white_texture)
