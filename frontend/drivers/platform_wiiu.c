@@ -472,7 +472,6 @@ int main(int argc, char** argv)
    gx2_final_shutdown();
 #endif /* IS_SALAMANDER */
 
-   fprintf(stderr, "[Wii U] TEMP exit loop, in shutdown %d\n", ProcUIInShutdown() ? 1 : 0);
    if (!ProcUIInShutdown())
    {
       /* Final proc loop to negotiate shutdown */
@@ -481,7 +480,6 @@ int main(int argc, char** argv)
       {
          /* If nobody has requested a new app already (e.g. a core switch), we'll still be in foreground
           * We should exit to menu */
-         fprintf(stderr, "[Wii U] TEMP exit status %d\n", (int)os_status);
          if (os_status == PROCUI_STATUS_IN_FOREGROUND)
             SYSLaunchMenu();
             /* Core switch puts us here, we're good to release */
