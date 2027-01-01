@@ -14,6 +14,7 @@
  *  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 #include <malloc.h>
@@ -1975,9 +1976,11 @@ static void gx2_views_draw(wiiu_video_t *wiiu, unsigned d)
 
 void gx2_final_shutdown(void)
 {
+   fprintf(stderr, "[GX2] TEMP final shutdown %d\n", gx2_cmd_buffer ? 1 : 0);
    if (!gx2_cmd_buffer)
       return;
    GX2Shutdown();
+   fprintf(stderr, "[GX2] TEMP shutdown ok\n");
    MEM2_free(gx2_cmd_buffer);
    gx2_cmd_buffer = NULL;
 }
@@ -1989,6 +1992,7 @@ static void gx2_free(void *data)
    if (!wiiu)
       return;
 
+   fprintf(stderr, "[GX2] TEMP free start, foreground %d\n", ProcUIInForeground() ? 1 : 0);
    if (ProcUIInForeground()) {
       /* clear leftover image */
       GX2ClearColor(&wiiu->color_buffer, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -1997,14 +2001,18 @@ static void gx2_free(void *data)
 
       GX2SwapScanBuffers();
       GX2Flush();
+      fprintf(stderr, "[GX2] TEMP free drawdone\n");
       GX2DrawDone();
+      fprintf(stderr, "[GX2] TEMP free vsync\n");
       GX2WaitForVsync();
+      fprintf(stderr, "[GX2] TEMP free vsync ok\n");
 
       GX2SetTVEnable(GX2_DISABLE);
       GX2SetDRCEnable(GX2_DISABLE);
    }
-   RARCH_LOG("[GX2] TEMP free, GX2 kept up\n");
+   fprintf(stderr, "[GX2] TEMP free, GX2 kept up\n");
 
+   fprintf(stderr, "[GX2] TEMP free shaders\n");
    GX2DestroyShader(&frame_shader);
    MEM2_free(wiiu->bloom.v);
    MEM2_free(wiiu->bloom.mvp);
@@ -2058,6 +2066,7 @@ static void gx2_free(void *data)
    MEMBucket_free(wiiu->drc_scan_buffer);
 
    free(wiiu);
+   fprintf(stderr, "[GX2] TEMP free done\n");
 }
 
 /* The frame a core lent for this video_cb, and where its rows start
