@@ -437,6 +437,32 @@ frontend_ctx_driver_t frontend_ctx_wiiu =
 
 /* main() and its supporting functions */
 
+/* TEMP: tells whether the app still runs while a core switch hangs */
+#include <coreinit/thread.h>
+#include <coreinit/time.h>
+static OSThread wiiu_dog_thread;
+static uint8_t wiiu_dog_stack[0x2000] __attribute__((aligned(16)));
+
+static int wiiu_dog(int argc, const char **argv)
+{
+   unsigned n = 0;
+   (void)argc; (void)argv;
+   for (;;)
+   {
+      OSSleepTicks(OSMillisecondsToTicks(2000));
+      fprintf(stderr, "[Wii U] TEMP alive %us, in shutdown %d\n", (n += 2), ProcUIInShutdown() ? 1 : 0);
+   }
+   return 0;
+}
+
+static void wiiu_dog_start(void)
+{
+   if (OSCreateThread(&wiiu_dog_thread, wiiu_dog, 0, NULL,
+         wiiu_dog_stack + sizeof(wiiu_dog_stack), sizeof(wiiu_dog_stack),
+         16, OS_THREAD_ATTRIB_AFFINITY_CPU2 | OS_THREAD_ATTRIB_DETACHED))
+      OSResumeThread(&wiiu_dog_thread);
+}
+
 static void main_setup(void);
 static void get_arguments(int* argc, char*** argv);
 #ifndef IS_SALAMANDER
@@ -473,6 +499,7 @@ int main(int argc, char** argv)
 #endif /* IS_SALAMANDER */
 
    fprintf(stderr, "[Wii U] TEMP exit loop, in shutdown %d\n", ProcUIInShutdown() ? 1 : 0);
+   wiiu_dog_start();
    if (!ProcUIInShutdown())
    {
       /* Final proc loop to negotiate shutdown */
@@ -486,14 +513,19 @@ int main(int argc, char** argv)
             SYSLaunchMenu();
             /* Core switch puts us here, we're good to release */
          else if (os_status == PROCUI_STATUS_RELEASE_FOREGROUND)
+         {
             ProcUIDrawDoneRelease();
+            fprintf(stderr, "[Wii U] TEMP draw done release\n");
+         }
          else
             DEBUG_LINE(); /* BUG */
       }
    }
 
+   fprintf(stderr, "[Wii U] TEMP exiting, teardown\n");
    main_teardown();
    proc_exit();
+   fprintf(stderr, "[Wii U] TEMP bye\n");
    /* We always return 0 because if we don't, it can prevent loading a
     * different RPX/ELF in HBL. */
    return 0;
@@ -538,7 +570,9 @@ static uint32_t proc_acquired(void* param)
 static uint32_t proc_release(void* param)
 {
    (void)param;
+   fprintf(stderr, "[Wii U] TEMP release callback\n");
    deinit_os_exceptions();
+   fprintf(stderr, "[Wii U] TEMP release callback done\n");
    return 0;
 }
 
@@ -607,6 +641,7 @@ static void proc_exit(void)
 
 static void proc_save_callback(void)
 {
+   fprintf(stderr, "[Wii U] TEMP save callback\n");
    OSSavesDone_ReadyToRelease();
 }
 
