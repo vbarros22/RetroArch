@@ -241,6 +241,9 @@ static void ax_audio_free(void* data)
    ax_audio_t* ax = (ax_audio_t*)data;
    wiiu_cb_ax     = NULL;
 
+   /* Freeing a voice the DSP is still playing can leave AX broken for
+    * the next app, and the core switch then never completes. */
+   AXSetMultiVoiceState(ax->mvoice, AX_VOICE_STATE_STOPPED);
    AXRegisterFrameCallback(NULL);
    AXFreeMultiVoice(ax->mvoice);
    AXQuit();
