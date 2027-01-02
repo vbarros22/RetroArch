@@ -240,6 +240,10 @@ static int frontend_wiiu_parse_drive_list(void* data, bool load_content)
    return 0;
 }
 
+#ifndef IS_SALAMANDER
+void gx2_final_shutdown(void);
+#endif
+
 static void frontend_wiiu_exec(const char* path, bool should_load_content)
 {
    /* goal: make one big buffer with all the argv's, seperated by NUL. we can
@@ -325,6 +329,7 @@ static void frontend_wiiu_exec(const char* path, bool should_load_content)
    /* The launched core reads its own path from the salamander config */
    path_set(RARCH_PATH_CORE, path);
    config_save_file_salamander();
+   gx2_final_shutdown();
 #endif
 
    load_info.target = LOAD_RPX_TARGET_SD_CARD;
@@ -468,6 +473,7 @@ int main(int argc, char** argv)
    rarch_main(argc, argv, NULL);
    main_loop();
    main_exit(NULL);
+   gx2_final_shutdown();
 #endif /* IS_SALAMANDER */
 
    if (!ProcUIInShutdown())
