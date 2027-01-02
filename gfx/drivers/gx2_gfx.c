@@ -235,6 +235,8 @@ typedef struct
    bool keep_aspect;
    bool should_resize;
    bool render_msg_enabled;
+   /* On-screen text is being drawn again on the GamePad's picture */
+   bool osd_drc;
 } wiiu_video_t;
 
 typedef struct
@@ -822,18 +824,31 @@ static void gfx_display_wiiu_bloom_end(void *data, unsigned dims, bool defer)
 static void gfx_display_wiiu_scissor_begin(void *data, unsigned video_dims,
       int x, int y, unsigned dims)
 {
+   wiiu_video_t *wiiu    = (wiiu_video_t*)data;
    unsigned video_width  = VIDEO_SCALE_W(video_dims);
    unsigned video_height = VIDEO_SCALE_H(video_dims);
-   unsigned width        = VIDEO_SCALE_W(dims);
-   unsigned height       = VIDEO_SCALE_H(dims);
-   GX2SetScissor(MAX(x, 0), MAX(y, 0), MIN(width, video_width), MIN(height, video_height));
+   unsigned width        = MIN(VIDEO_SCALE_W(dims), video_width);
+   unsigned height       = MIN(VIDEO_SCALE_H(dims), video_height);
+   x                     = MAX(x, 0);
+   y                     = MAX(y, 0);
+   /* Same place on the GamePad's smaller picture */
+   if (wiiu && wiiu->osd_drc && video_width && video_height)
+   {
+      x      = x * GX2_VIEWS_DRC_WIDTH / (int)video_width;
+      y      = y * GX2_VIEWS_DRC_HEIGHT / (int)video_height;
+      width  = width * GX2_VIEWS_DRC_WIDTH / video_width;
+      height = height * GX2_VIEWS_DRC_HEIGHT / video_height;
+   }
+   GX2SetScissor(x, y, width, height);
 }
 
 static void gfx_display_wiiu_scissor_end(void *data, unsigned video_dims)
 {
-   unsigned video_width  = VIDEO_SCALE_W(video_dims);
-   unsigned video_height = VIDEO_SCALE_H(video_dims);
-   GX2SetScissor(0, 0, video_width, video_height);
+   wiiu_video_t *wiiu    = (wiiu_video_t*)data;
+   if (wiiu && wiiu->osd_drc)
+      GX2SetScissor(0, 0, GX2_VIEWS_DRC_WIDTH, GX2_VIEWS_DRC_HEIGHT);
+   else
+      GX2SetScissor(0, 0, VIDEO_SCALE_W(video_dims), VIDEO_SCALE_H(video_dims));
 }
 
 /*
@@ -2514,6 +2529,21 @@ static void gx2_update_uniform_block(wiiu_video_t *wiiu,
    GX2Invalidate(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK, ubo, size);
 }
 
+
+static void gx2_frame_osd(wiiu_video_t *wiiu, video_frame_info_t *video_info,
+      const char *msg, bool statistics_show)
+{
+   if (statistics_show)
+      font_driver_render_msg(wiiu, video_info->stat_text,
+            video_info->stat_text_len, &video_info->osd_stat_params, NULL);
+#ifdef HAVE_GFX_WIDGETS
+   if (video_info->widgets_active)
+      gfx_widgets_frame(video_info);
+#endif
+   if (msg)
+      font_driver_render_msg(wiiu, msg, strlen(msg), NULL, NULL);
+}
+
 static bool gx2_frame(void *data, const void *frame,
       unsigned dims, uint64_t frame_count,
       unsigned pitch, const char *msg, video_frame_info_t *video_info)
@@ -2525,11 +2555,6 @@ static bool gx2_frame(void *data, const void *frame,
 #ifdef HAVE_MENU
    bool menu_is_alive = (video_info->menu_st_flags & MENU_ST_FLAG_ALIVE) ? true : false;
 #endif
-#ifdef HAVE_GFX_WIDGETS
-   bool widgets_active            = video_info->widgets_active;
-#endif
-   struct font_params *osd_params = (struct font_params*)
-      &video_info->osd_stat_params;
    bool statistics_show           = video_info->statistics_show;
    bool views                     = false;
 
@@ -2925,23 +2950,31 @@ static bool gx2_frame(void *data, const void *frame,
 
 #ifdef HAVE_MENU
    if (wiiu->menu.enable)
+   {
       menu_driver_frame(menu_is_alive, video_info);
+      gx2_frame_osd(wiiu, video_info, msg, false);
+   }
    else
 #endif
-      if (statistics_show)
+   {
+      gx2_frame_osd(wiiu, video_info, msg, statistics_show);
+      /* The GamePad has its own picture in game: give it the text too */
+      if (wiiu->views.drc_native)
       {
-         if (osd_params)
-            font_driver_render_msg(wiiu, video_info->stat_text, video_info->stat_text_len,
-                  osd_params, NULL);
+         GX2SetColorBuffer(&wiiu->views.drc, GX2_RENDER_TARGET_0);
+         GX2SetViewport(0.0f, 0.0f, GX2_VIEWS_DRC_WIDTH, GX2_VIEWS_DRC_HEIGHT,
+               0.0f, 1.0f);
+         GX2SetScissor(0, 0, GX2_VIEWS_DRC_WIDTH, GX2_VIEWS_DRC_HEIGHT);
+         wiiu->osd_drc = true;
+         gx2_frame_osd(wiiu, video_info, msg, statistics_show);
+         wiiu->osd_drc = false;
+         GX2SetColorBuffer(&wiiu->color_buffer, GX2_RENDER_TARGET_0);
+         GX2SetViewport(0.0f, 0.0f, wiiu->color_buffer.surface.width,
+               wiiu->color_buffer.surface.height, 0.0f, 1.0f);
+         GX2SetScissor(0, 0, wiiu->color_buffer.surface.width,
+               wiiu->color_buffer.surface.height);
       }
-
-#ifdef HAVE_GFX_WIDGETS
-   if (widgets_active)
-      gfx_widgets_frame(video_info);
-#endif
-
-   if (msg)
-      font_driver_render_msg(wiiu, msg, strlen(msg), NULL, NULL);
+   }
 
    wiiu->render_msg_enabled = false;
 
