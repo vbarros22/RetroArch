@@ -1252,12 +1252,21 @@ static void gx2_set_projection(wiiu_video_t *wiiu)
 static void gx2_color_buffer_dims(wiiu_video_t *wiiu,
       unsigned width, unsigned height)
 {
-   void *image                       = wiiu->color_buffer.surface.image;
-   wiiu->color_buffer.surface.width  = width;
-   wiiu->color_buffer.surface.height = height;
+   /* From scratch: a tile mode or pitch left from the other size
+    * shears the picture */
+   void *image                          = wiiu->color_buffer.surface.image;
+   memset(&wiiu->color_buffer, 0, sizeof(wiiu->color_buffer));
+   wiiu->color_buffer.surface.dim       = GX2_SURFACE_DIM_TEXTURE_2D;
+   wiiu->color_buffer.surface.width     = width;
+   wiiu->color_buffer.surface.height    = height;
+   wiiu->color_buffer.surface.depth     = 1;
+   wiiu->color_buffer.surface.mipLevels = 1;
+   wiiu->color_buffer.surface.format    = GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8;
+   wiiu->color_buffer.surface.use       = GX2_SURFACE_USE_TEXTURE_COLOR_BUFFER_TV;
+   wiiu->color_buffer.viewNumSlices     = 1;
    GX2CalcSurfaceSizeAndAlignment(&wiiu->color_buffer.surface);
    GX2InitColorBufferRegs(&wiiu->color_buffer);
-   wiiu->color_buffer.surface.image  = image;
+   wiiu->color_buffer.surface.image     = image;
 }
 
 static void gx2_update_viewport(wiiu_video_t *wiiu)
