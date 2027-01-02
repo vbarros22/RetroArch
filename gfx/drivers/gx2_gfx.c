@@ -821,6 +821,9 @@ static void gfx_display_wiiu_bloom_end(void *data, unsigned dims, bool defer)
    }
 }
 
+#define GX2_VIEWS_DRC_WIDTH  854
+#define GX2_VIEWS_DRC_HEIGHT 480
+
 static void gfx_display_wiiu_scissor_begin(void *data, unsigned video_dims,
       int x, int y, unsigned dims)
 {
@@ -1822,8 +1825,6 @@ static void gx2_get_overlay_interface(void *data,
  * out flat: these displays show one eye.
  */
 
-#define GX2_VIEWS_DRC_WIDTH  854
-#define GX2_VIEWS_DRC_HEIGHT 480
 
 enum
 {
@@ -2535,7 +2536,8 @@ static void gx2_frame_osd(wiiu_video_t *wiiu, video_frame_info_t *video_info,
 {
    if (statistics_show)
       font_driver_render_msg(wiiu, video_info->stat_text,
-            video_info->stat_text_len, &video_info->osd_stat_params, NULL);
+            video_info->stat_text_len,
+            (struct font_params*)&video_info->osd_stat_params, NULL);
 #ifdef HAVE_GFX_WIDGETS
    if (video_info->widgets_active)
       gfx_widgets_frame(video_info);
