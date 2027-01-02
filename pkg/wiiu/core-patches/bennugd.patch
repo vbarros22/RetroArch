@@ -4446,14 +4446,14 @@ index d5e5faa..c299e24 100644
      ${libretro-common_SOURCE_DIR}/file/retro_dirent.c
      ${libretro-common_SOURCE_DIR}/string/stdstring.c
 diff --git a/libretro/libretro.c b/libretro/libretro.c
-index 337073d..e6531ce 100644
+index 337073d..488bb80 100644
 --- a/libretro/libretro.c
 +++ b/libretro/libretro.c
 @@ -783,6 +783,13 @@ void retro_init(void)
      last_av_info.geometry.base_height  = libretro_height;
      last_av_info.geometry.max_width    = libretro_width;
      last_av_info.geometry.max_height   = libretro_height;
-+#if 0 /* TEMP: reinit test */
++#ifdef WIIU
 +    /* Room for later mode changes: a driver reinit can hang on Wii U */
 +    if (last_av_info.geometry.max_width < 1280)
 +        last_av_info.geometry.max_width = 1280;
