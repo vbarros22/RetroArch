@@ -237,6 +237,9 @@ typedef struct
    bool render_msg_enabled;
    /* On-screen text is being drawn again on the GamePad's picture */
    bool osd_drc;
+   /* The menu is drawn at twice the GamePad's size, so both screens
+    * get a sharp menu; the game keeps the TV's own size */
+   bool menu_hd;
 } wiiu_video_t;
 
 typedef struct
@@ -1246,6 +1249,17 @@ static void gx2_set_projection(wiiu_video_t *wiiu)
    GX2Invalidate(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK, wiiu->ubo_mvp, sizeof(*wiiu->ubo_mvp));
 }
 
+static void gx2_color_buffer_dims(wiiu_video_t *wiiu,
+      unsigned width, unsigned height)
+{
+   void *image                       = wiiu->color_buffer.surface.image;
+   wiiu->color_buffer.surface.width  = width;
+   wiiu->color_buffer.surface.height = height;
+   GX2CalcSurfaceSizeAndAlignment(&wiiu->color_buffer.surface);
+   GX2InitColorBufferRegs(&wiiu->color_buffer);
+   wiiu->color_buffer.surface.image  = image;
+}
+
 static void gx2_update_viewport(wiiu_video_t *wiiu)
 {
    wiiu->vp.full_dims   = VIDEO_SCALE_PACK(wiiu->color_buffer.surface.width,
@@ -1345,28 +1359,32 @@ static void *gx2_init(const video_info_t *video)
    memset(&wiiu->color_buffer, 0, sizeof(GX2ColorBuffer));
 
    wiiu->color_buffer.surface.dim       = GX2_SURFACE_DIM_TEXTURE_2D;
-   if (prefer_drc && (wiiu->render_mode.height != 480))
-   {
-      wiiu->color_buffer.surface.width  = 1708;
-      wiiu->color_buffer.surface.height = 960;
-   }
-   else
-   {
-      wiiu->color_buffer.surface.width  = wiiu->render_mode.width;
-      wiiu->color_buffer.surface.height = wiiu->render_mode.height;
-   }
    wiiu->color_buffer.surface.depth     = 1;
    wiiu->color_buffer.surface.mipLevels = 1;
    wiiu->color_buffer.surface.format    = GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8;
    wiiu->color_buffer.surface.use       = GX2_SURFACE_USE_TEXTURE_COLOR_BUFFER_TV;
    wiiu->color_buffer.viewNumSlices     = 1;
 
-   GX2CalcSurfaceSizeAndAlignment(&wiiu->color_buffer.surface);
-   GX2InitColorBufferRegs(&wiiu->color_buffer);
-
-   wiiu->color_buffer.surface.image     = MEM1_alloc(
-         wiiu->color_buffer.surface.imageSize,
-         wiiu->color_buffer.surface.alignment);
+   {
+      /* Room for both sizes, so the menu can switch without a realloc */
+      uint32_t size  = 0;
+      uint32_t align = 0;
+      if (wiiu->render_mode.height != 480)
+      {
+         gx2_color_buffer_dims(wiiu, 1708, 960);
+         size  = wiiu->color_buffer.surface.imageSize;
+         align = wiiu->color_buffer.surface.alignment;
+      }
+      if (!(prefer_drc && wiiu->render_mode.height != 480))
+         gx2_color_buffer_dims(wiiu, wiiu->render_mode.width,
+               wiiu->render_mode.height);
+      if (wiiu->color_buffer.surface.imageSize > size)
+         size  = wiiu->color_buffer.surface.imageSize;
+      if (wiiu->color_buffer.surface.alignment > align)
+         align = wiiu->color_buffer.surface.alignment;
+      wiiu->color_buffer.surface.image = MEM1_alloc(size, align);
+      wiiu->color_buffer.surface.imageSize = size;
+   }
    GX2Invalidate(GX2_INVALIDATE_MODE_CPU, wiiu->color_buffer.surface.image,
                  wiiu->color_buffer.surface.imageSize);
 
@@ -2596,6 +2614,24 @@ static bool gx2_frame(void *data, const void *frame,
       wiiu->views.frame_dims = dims;
    views = gx2_views_setup(wiiu, &video_info->views,
          video_info->video_wiiu_prefer_drc);
+
+   {
+      bool menu_hd = false;
+#ifdef HAVE_MENU
+      menu_hd = wiiu->menu.enable && wiiu->render_mode.height != 480
+         && !video_info->video_wiiu_prefer_drc;
+#endif
+      if (menu_hd != wiiu->menu_hd)
+      {
+         unsigned w = menu_hd ? 1708 : wiiu->render_mode.width;
+         unsigned h = menu_hd ? 960  : wiiu->render_mode.height;
+         wiiu->menu_hd = menu_hd;
+         gx2_color_buffer_dims(wiiu, w, h);
+         GX2SetColorBuffer(&wiiu->color_buffer, GX2_RENDER_TARGET_0);
+         video_driver_set_output_dims(VIDEO_SCALE_PACK(w, h));
+         wiiu->should_resize = true;
+      }
+   }
 
    if (wiiu->should_resize)
       gx2_update_viewport(wiiu);
