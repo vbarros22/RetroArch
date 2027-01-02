@@ -20,9 +20,9 @@ An unofficial build of [RetroArch](https://github.com/libretro/RetroArch) for th
 3. Put your BIOS files in `retroarch/cores/system/` (PlayStation: `scph5501.bin`).
 4. Open **RetroArch** from the Wii U Menu.
 
-A modified launchiine build can freeze the console when RetroArch switches games or cores, opens
-the HOME Menu, or quits. The issue is in that launchiine build and is under investigation; the
-official Wii U Menu works.
+If the console freezes on a black screen when RetroArch switches games or cores, try disabling
+extra Aroma plugins. It was seen with a set of third-party plugins installed (among them
+re_nsyshid and launchiine_helper) and went away without them, whichever launcher was used.
 
 ## GamePad picture
 

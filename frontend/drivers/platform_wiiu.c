@@ -477,7 +477,6 @@ int main(int argc, char** argv)
       bool menu_requested = false;
       while ((os_status = ProcUIProcessMessages(TRUE)) != PROCUI_STATUS_EXITING)
       {
-         fprintf(stderr, "[Wii U] TEMP exit status %d, exec %d\n", (int)os_status, in_exec ? 1 : 0);
          /* Still in foreground and no core launched: go to the menu.
           * A launched core takes over by itself; asking for the menu
           * too would race it. */
